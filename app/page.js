@@ -1,7 +1,15 @@
-
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { createClient } from "@supabase/supabase-js";
+
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+const supabase =
+  SUPABASE_URL && SUPABASE_KEY
+    ? createClient(SUPABASE_URL, SUPABASE_KEY)
+    : null;
 
 const DEFAULT_PLAYERS = [
   { name: "OWARI", points: 9850, wins: 156, losses: 32, team: "OWARI", country: "MONGOLIA", tournaments: 24, gameId: "", bio: "MPMR TOP PLAYER" },
@@ -74,6 +82,7 @@ export default function Home() {
   const [selectedName, setSelectedName] = useState(null);
   const [players, setPlayers] = useState(DEFAULT_PLAYERS);
   const [loaded, setLoaded] = useState(false);
+  const [syncStatus, setSyncStatus] = useState("CONNECTING");
 
   const [admin, setAdmin] = useState(false);
   const [pin, setPin] = useState("");
@@ -82,7 +91,6 @@ export default function Home() {
   const [message, setMessage] = useState("");
 
   const [form, setForm] = useState(EMPTY_FORM);
-
   const [matchPlayer, setMatchPlayer] = useState("");
   const [matchResult, setMatchResult] = useState("win");
 
@@ -112,29 +120,110 @@ export default function Home() {
     borderRadius: 7,
   };
 
-  // LOAD SAVED DATA
+  // LOAD PLAYERS FROM SUPABASE
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("mpmr_players");
-
-      if (saved) {
-        setPlayers(JSON.parse(saved));
-      }
-    } catch (e) {
-      console.error("MPMR DATA ERROR", e);
+  const fetchPlayers = useCallback(async () => {
+    if (!supabase) {
+      setSyncStatus("SUPABASE NOT CONFIGURED");
+      setLoaded(true);
+      return;
     }
 
-    setLoaded(true);
+    try {
+      const { data, error } = await supabase
+        .from("mpmr_players")
+        .select("name,data")
+        .order("name");
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        setPlayers(data.map((row) => ({ ...row.data, name: row.name })));
+      } else {
+        const seed = DEFAULT_PLAYERS.map((p) => ({
+          name: p.name,
+          data: p,
+        }));
+
+        const { error: seedError } = await supabase
+          .from("mpmr_players")
+          .upsert(seed);
+
+        if (seedError) throw seedError;
+
+        setPlayers(DEFAULT_PLAYERS);
+      }
+
+      setSyncStatus("LIVE DATABASE");
+    } catch (e) {
+      console.error("MPMR SUPABASE LOAD ERROR", e);
+      setSyncStatus("DATABASE ERROR");
+      setMessage("Database холболтын алдаа. Supabase table болон policy шалгана уу.");
+    } finally {
+      setLoaded(true);
+    }
   }, []);
 
-  // SAVE DATA
-
   useEffect(() => {
-    if (loaded) {
-      localStorage.setItem("mpmr_players", JSON.stringify(players));
+    fetchPlayers();
+
+    if (!supabase) return;
+
+    const channel = supabase
+      .channel("mpmr-player-live-updates")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "mpmr_players",
+        },
+        fetchPlayers
+      )
+      .subscribe();
+
+    const interval = setInterval(fetchPlayers, 10000);
+
+    return () => {
+      clearInterval(interval);
+      supabase.removeChannel(channel);
+    };
+  }, [fetchPlayers]);
+
+  // SAVE PLAYERS TO DATABASE
+
+  async function persistPlayers(nextPlayers) {
+    setPlayers(nextPlayers);
+
+    if (!supabase) {
+      setMessage("Supabase холболт хийгдээгүй байна.");
+      return false;
     }
-  }, [players, loaded]);
+
+    setSyncStatus("SAVING...");
+
+    try {
+      const rows = nextPlayers.map((p) => ({
+        name: p.name,
+        data: p,
+        updated_at: new Date().toISOString(),
+      }));
+
+      const { error } = await supabase
+        .from("mpmr_players")
+        .upsert(rows, { onConflict: "name" });
+
+      if (error) throw error;
+
+      setSyncStatus("LIVE DATABASE");
+      return true;
+    } catch (e) {
+      console.error("MPMR SAVE ERROR", e);
+      setSyncStatus("SAVE ERROR");
+      setMessage("Database-д хадгалахад алдаа гарлаа: " + e.message);
+      return false;
+    }
+  }
 
   // AUTO RANK
 
@@ -149,8 +238,7 @@ export default function Home() {
     p.name.toLowerCase().includes(search.toLowerCase())
   );
 
-  // LIVE PROFILE DATA
-  // Admin зассан мэдээлэл Profile дээр автоматаар харагдана.
+  // LIVE PROFILE
 
   const selectedPlayer = rankedPlayers.find(
     (p) => p.name === selectedName
@@ -184,7 +272,7 @@ export default function Home() {
 
   // ADD OR EDIT PLAYER
 
-  function savePlayer() {
+  async function savePlayer() {
     if (!form.name.trim()) {
       alert("PLAYER NAME REQUIRED");
       return;
@@ -216,19 +304,34 @@ export default function Home() {
       bio: form.bio.trim(),
     };
 
-    if (editing) {
-      setPlayers((prev) =>
-        prev.map((p) => (p.name === editing ? updated : p))
-      );
+    const next = editing
+      ? players.map((p) => (p.name === editing ? updated : p))
+      : [...players, updated];
 
+    if (editing && editing !== newName && supabase) {
+      const { error } = await supabase
+        .from("mpmr_players")
+        .delete()
+        .eq("name", editing);
+
+      if (error) {
+        setMessage("Хуучин player нэрийг устгаж чадсангүй: " + error.message);
+        return;
+      }
+    }
+
+    const ok = await persistPlayers(next);
+
+    if (ok) {
       if (selectedName === editing) {
         setSelectedName(newName);
       }
 
-      setMessage("PLAYER PROFILE UPDATED");
-    } else {
-      setPlayers((prev) => [...prev, updated]);
-      setMessage("PLAYER ADDED SUCCESSFULLY");
+      setMessage(
+        editing
+          ? "PLAYER PROFILE UPDATED — ALL VISITORS SYNCED"
+          : "PLAYER ADDED SUCCESSFULLY"
+      );
     }
 
     setEditing(null);
@@ -258,69 +361,116 @@ export default function Home() {
 
   // DELETE PLAYER
 
-  function deletePlayer(name) {
+  async function deletePlayer(name) {
     if (!confirm("DELETE PLAYER " + name + "?")) return;
 
-    setPlayers((prev) => prev.filter((p) => p.name !== name));
+    const next = players.filter((p) => p.name !== name);
+
+    if (supabase) {
+      const { error } = await supabase
+        .from("mpmr_players")
+        .delete()
+        .eq("name", name);
+
+      if (error) {
+        setMessage("DELETE ERROR: " + error.message);
+        return;
+      }
+    }
+
+    setPlayers(next);
 
     if (selectedName === name) {
       setSelectedName(null);
       setPage("rank");
     }
 
-    setMessage("PLAYER DELETED");
+    setMessage("PLAYER DELETED — ALL VISITORS SYNCED");
   }
 
   // RECORD MATCH
 
-  function recordMatch() {
+  async function recordMatch() {
     if (!matchPlayer) {
       alert("SELECT PLAYER");
       return;
     }
 
-    setPlayers((prev) =>
-      prev.map((p) =>
-        p.name === matchPlayer
-          ? {
-              ...p,
-              wins: Number(p.wins) + (matchResult === "win" ? 1 : 0),
-              losses: Number(p.losses) + (matchResult === "loss" ? 1 : 0),
-              points: Math.max(
-                0,
-                Number(p.points) + (matchResult === "win" ? 25 : -10)
-              ),
-            }
-          : p
-      )
+    const next = players.map((p) =>
+      p.name === matchPlayer
+        ? {
+            ...p,
+            wins: Number(p.wins) + (matchResult === "win" ? 1 : 0),
+            losses: Number(p.losses) + (matchResult === "loss" ? 1 : 0),
+            points: Math.max(
+              0,
+              Number(p.points) + (matchResult === "win" ? 25 : -10)
+            ),
+          }
+        : p
     );
 
-    setMessage("MATCH RESULT SAVED");
+    const ok = await persistPlayers(next);
+
+    if (ok) {
+      setMessage("MATCH RESULT SAVED — ALL VISITORS SYNCED");
+    }
+
     setMatchPlayer("");
   }
 
-  // RESET
+  // RESET DATA
 
-  function resetData() {
+  async function resetData() {
     if (!confirm("RESET ALL PLAYER DATA?")) return;
 
+    if (!supabase) {
+      setPlayers(DEFAULT_PLAYERS);
+      setMessage("SUPABASE NOT CONFIGURED");
+      return;
+    }
+
+    const { error: deleteError } = await supabase
+      .from("mpmr_players")
+      .delete()
+      .neq("name", "__never__");
+
+    if (deleteError) {
+      setMessage("RESET ERROR: " + deleteError.message);
+      return;
+    }
+
+    const seed = DEFAULT_PLAYERS.map((p) => ({
+      name: p.name,
+      data: p,
+    }));
+
+    const { error } = await supabase
+      .from("mpmr_players")
+      .upsert(seed);
+
+    if (error) {
+      setMessage("RESET ERROR: " + error.message);
+      return;
+    }
+
     setPlayers(DEFAULT_PLAYERS);
-    setMessage("DEMO DATA RESET");
+    setMessage("DEMO DATA RESET — DATABASE SYNCED");
   }
 
-  // RANKING CARD
+  // PLAYER CARD
 
   function PlayerCard({ player }) {
     const total = Number(player.wins) + Number(player.losses);
 
     const winRate =
-      total > 0 ? ((Number(player.wins) / total) * 100).toFixed(1) : "0.0";
+      total > 0
+        ? ((Number(player.wins) / total) * 100).toFixed(1)
+        : "0.0";
 
     return (
       <article className="player-card">
-        <div className="player-rank">
-          #{player.rank}
-        </div>
+        <div className="player-rank">#{player.rank}</div>
 
         <div className="player-info">
           <button
@@ -347,6 +497,8 @@ export default function Home() {
     );
   }
 
+  // RANKING TABLE
+
   function RankingTable({ data }) {
     return (
       <>
@@ -371,21 +523,20 @@ export default function Home() {
               <tbody>
                 {data.map((player) => (
                   <tr key={player.name} className="ranking-row">
-                    <td style={{ padding: 20, color: red, fontWeight: "bold" }}>
+                    <td
+                      style={{
+                        padding: 20,
+                        color: red,
+                        fontWeight: "bold",
+                      }}
+                    >
                       #{player.rank}
                     </td>
 
                     <td style={{ padding: 12 }}>
                       <button
                         onClick={() => openPlayer(player)}
-                        style={{
-                          background: "none",
-                          border: "none",
-                          color: "white",
-                          fontWeight: "bold",
-                          cursor: "pointer",
-                          fontSize: 15,
-                        }}
+                        className="table-player-name"
                       >
                         {player.name} →
                       </button>
@@ -423,11 +574,9 @@ export default function Home() {
 
   function PageTitle({ label, title, text }) {
     return (
-      <div style={{ marginBottom: 35 }}>
+      <div className="page-heading">
         <p className="section-label">{label}</p>
-
         <h1 className="page-title">{title}</h1>
-
         {text && <p className="page-description">{text}</p>}
       </div>
     );
@@ -461,7 +610,7 @@ export default function Home() {
         }
 
         button:hover {
-          filter: brightness(1.18);
+          filter: brightness(1.15);
         }
 
         .mpmr {
@@ -516,7 +665,7 @@ export default function Home() {
           display: flex;
           align-items: center;
           gap: 12px;
-          background: linear-gradient(120deg, #151515, #101010);
+          background: linear-gradient(120deg, #171717, #101010);
           border: 1px solid #292929;
           border-radius: 9px;
           padding: 15px 12px;
@@ -586,7 +735,7 @@ export default function Home() {
         }
 
         .stat-card {
-          background: #121212;
+          background: linear-gradient(140deg, #171717, #101010);
           border: 1px solid #292929;
           padding: 20px;
           border-radius: 8px;
@@ -673,7 +822,7 @@ export default function Home() {
         }
 
         .profile-hero {
-          background: radial-gradient(ellipse at 85% 20%, #351419, #101010 55%);
+          background: radial-gradient(ellipse at 85% 20%, #40151b, #101010 55%);
           padding: 35px;
           border: 1px solid #292929;
           border-radius: 12px;
@@ -709,6 +858,25 @@ export default function Home() {
           padding: 24px;
           border-radius: 9px;
           margin-bottom: 15px;
+        }
+
+        .table-player-name {
+          background: none;
+          border: none;
+          color: white;
+          font-weight: bold;
+          cursor: pointer;
+          font-size: 15px;
+        }
+
+        .sync-pill {
+          font-size: 9px;
+          letter-spacing: 1px;
+          color: #65d68a;
+          border: 1px solid #234b32;
+          background: #0d1b12;
+          padding: 7px 9px;
+          border-radius: 99px;
         }
 
         @media (max-width: 700px) {
@@ -765,6 +933,10 @@ export default function Home() {
           .admin-player-actions button {
             flex: 1;
           }
+
+          .page-heading {
+            margin-bottom: 28px;
+          }
         }
 
         @media (max-width: 360px) {
@@ -793,50 +965,85 @@ export default function Home() {
 
       {/* NAVBAR */}
 
-      <nav
-        style={{
-          display: "flex",
-          justifyContent: "space-between",
-          alignItems: "center",
-          padding: "18px 6%",
-          borderBottom: border,
-          background: "#0b0b0b",
-          position: "sticky",
-          top: 0,
-          zIndex: 20,
-        }}
-      >
-        <button
-          onClick={() => navigate("home")}
-          style={{
-            background: "none",
-            border: "none",
-            color: "white",
-            fontSize: 25,
-            fontWeight: "bold",
-            letterSpacing: 3,
-            cursor: "pointer",
-          }}
-        >
-          <span style={{ color: red }}>M</span>PMR
+      <nav className="navbar">
+        <button onClick={() => navigate("home")} className="brand">
+          <span>M</span>PMR
         </button>
 
-        <button
-          onClick={() => setMenuOpen(!menuOpen)}
-          style={{
-            ...buttonStyle,
-            fontSize: 22,
-            padding: "9px 14px",
-          }}
-        >
-          {menuOpen ? "✕" : "☰"}
-        </button>
+        <div className="nav-right">
+          <span className="sync-pill">{syncStatus}</span>
+
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="menu-toggle"
+          >
+            {menuOpen ? "✕" : "☰"}
+          </button>
+        </div>
       </nav>
+
+      <style jsx>{`
+        .navbar {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 16px 6%;
+          border-bottom: 1px solid #292929;
+          background: #0b0b0b;
+          position: sticky;
+          top: 0;
+          z-index: 20;
+        }
+
+        .brand {
+          background: none;
+          border: none;
+          color: white;
+          font-size: 25px;
+          font-weight: bold;
+          letter-spacing: 3px;
+          cursor: pointer;
+        }
+
+        .brand span {
+          color: #e63946;
+        }
+
+        .nav-right {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
+
+        .menu-toggle {
+          background: #151515;
+          border: 1px solid #292929;
+          color: white;
+          font-size: 22px;
+          padding: 9px 14px;
+          border-radius: 7px;
+          cursor: pointer;
+        }
+
+        @media (max-width: 420px) {
+          .navbar {
+            padding: 14px 5%;
+          }
+
+          .sync-pill {
+            font-size: 8px;
+            padding: 6px;
+          }
+        }
+      `}</style>
 
       {/* MENU */}
 
       {menuOpen && (
-        <section className="container" style={{ paddingTop: 25, paddingBottom: 25 }}>
+        <section
+          className="container"
+          style={{ paddingTop: 25, paddingBottom: 25 }}
+        >
           <p className="section-label">NAVIGATION</p>
 
           <div className="menu-grid">
@@ -868,15 +1075,18 @@ export default function Home() {
           <section
             style={{
               background:
-                "radial-gradient(ellipse at 80% 20%, #351419, #151515 40%, #080808 80%)",
+                "radial-gradient(ellipse at 80% 20%,#40151b,#151515 40%,#080808 80%)",
             }}
           >
-            <div className="container" style={{ paddingTop: 80, paddingBottom: 80 }}>
+            <div
+              className="container"
+              style={{ paddingTop: 80, paddingBottom: 80 }}
+            >
               <p className="section-label">MONGOLIAN PUBG MOBILE</p>
 
               <h1
                 style={{
-                  fontSize: "clamp(38px, 8vw, 78px)",
+                  fontSize: "clamp(38px,8vw,78px)",
                   lineHeight: 1.08,
                   letterSpacing: -2,
                 }}
@@ -903,7 +1113,6 @@ export default function Home() {
 
           <section className="container">
             <p className="section-label">MONGOLIA LEADERBOARD</p>
-
             <h2 style={{ fontSize: 32 }}>TOP 10 PLAYERS</h2>
 
             <RankingTable data={rankedPlayers.slice(0, 10)} />
@@ -918,7 +1127,6 @@ export default function Home() {
 
           <section className="container" style={{ background: "#101010" }}>
             <p className="section-label">LATEST UPDATES</p>
-
             <h2 style={{ fontSize: 32 }}>NEWS</h2>
 
             {NEWS.slice(0, 2).map((item) => (
@@ -1011,23 +1219,13 @@ export default function Home() {
             )}
           </div>
 
-          <div
-            style={{
-              display: "grid",
-              gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
-              gap: 12,
-              marginTop: 25,
-            }}
-          >
+          <div className="profile-stats">
             <StatCard title="TOTAL WINS" value={selectedPlayer.wins} />
-
             <StatCard title="TOTAL LOSSES" value={selectedPlayer.losses} />
-
             <StatCard
               title="MATCHES"
               value={Number(selectedPlayer.wins) + Number(selectedPlayer.losses)}
             />
-
             <StatCard
               title="WIN RATE"
               value={
@@ -1042,11 +1240,27 @@ export default function Home() {
                 ).toFixed(1) + "%"
               }
             />
-
-            <StatCard title="TOURNAMENTS" value={selectedPlayer.tournaments || 0} />
-
+            <StatCard
+              title="TOURNAMENTS"
+              value={selectedPlayer.tournaments || 0}
+            />
             <StatCard title="CURRENT RANK" value={"#" + selectedPlayer.rank} />
           </div>
+
+          <style jsx>{`
+            .profile-stats {
+              display: grid;
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 12px;
+              margin-top: 25px;
+            }
+
+            @media (min-width: 800px) {
+              .profile-stats {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+              }
+            }
+          `}</style>
 
           <div style={{ marginTop: 35 }}>
             <h2>PLAYER INFORMATION</h2>
@@ -1059,6 +1273,7 @@ export default function Home() {
               <p>Points: {selectedPlayer.points}</p>
               <p>Wins: {selectedPlayer.wins}</p>
               <p>Losses: {selectedPlayer.losses}</p>
+              <p>Tournaments: {selectedPlayer.tournaments || 0}</p>
             </div>
           </div>
         </section>
@@ -1082,9 +1297,7 @@ export default function Home() {
             onChange={(e) => setPin(e.target.value)}
           />
 
-          {message && (
-            <p style={{ color: red, marginTop: 15 }}>{message}</p>
-          )}
+          {message && <p style={{ color: red, marginTop: 15 }}>{message}</p>}
 
           <button
             className="red-button"
@@ -1128,96 +1341,34 @@ export default function Home() {
             <h2>{editing ? "EDIT PLAYER PROFILE" : "ADD NEW PLAYER"}</h2>
 
             <div className="admin-form">
-              <div>
-                <label className="admin-label">PLAYER NAME</label>
+              {[
+                ["PLAYER NAME", "name", "text"],
+                ["TEAM", "team", "text"],
+                ["COUNTRY", "country", "text"],
+                ["PUBG GAME ID", "gameId", "text"],
+                ["RANKING POINTS", "points", "number"],
+                ["WINS", "wins", "number"],
+                ["LOSSES", "losses", "number"],
+                ["TOURNAMENTS", "tournaments", "number"],
+              ].map(([label, key, type]) => (
+                <div key={key}>
+                  <label className="admin-label">{label}</label>
 
-                <input
-                  className="admin-input"
-                  value={form.name}
-                  onChange={(e) => setForm({ ...form, name: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="admin-label">TEAM</label>
-
-                <input
-                  className="admin-input"
-                  value={form.team}
-                  onChange={(e) => setForm({ ...form, team: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="admin-label">COUNTRY</label>
-
-                <input
-                  className="admin-input"
-                  value={form.country}
-                  onChange={(e) =>
-                    setForm({ ...form, country: e.target.value })
-                  }
-                />
-              </div>
-
-              <div>
-                <label className="admin-label">PUBG GAME ID</label>
-
-                <input
-                  className="admin-input"
-                  value={form.gameId}
-                  onChange={(e) => setForm({ ...form, gameId: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="admin-label">RANKING POINTS</label>
-
-                <input
-                  className="admin-input"
-                  type="number"
-                  value={form.points}
-                  onChange={(e) => setForm({ ...form, points: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="admin-label">WINS</label>
-
-                <input
-                  className="admin-input"
-                  type="number"
-                  value={form.wins}
-                  onChange={(e) => setForm({ ...form, wins: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="admin-label">LOSSES</label>
-
-                <input
-                  className="admin-input"
-                  type="number"
-                  value={form.losses}
-                  onChange={(e) => setForm({ ...form, losses: e.target.value })}
-                />
-              </div>
-
-              <div>
-                <label className="admin-label">TOURNAMENTS</label>
-
-                <input
-                  className="admin-input"
-                  type="number"
-                  value={form.tournaments}
-                  onChange={(e) =>
-                    setForm({ ...form, tournaments: e.target.value })
-                  }
-                />
-              </div>
+                  <input
+                    className="admin-input"
+                    type={type}
+                    value={form[key]}
+                    onChange={(e) =>
+                      setForm({ ...form, [key]: e.target.value })
+                    }
+                  />
+                </div>
+              ))}
 
               <div className="full">
-                <label className="admin-label">PLAYER PROFILE DESCRIPTION</label>
+                <label className="admin-label">
+                  PLAYER PROFILE DESCRIPTION / ACHIEVEMENTS
+                </label>
 
                 <textarea
                   className="admin-input"
