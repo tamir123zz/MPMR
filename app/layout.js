@@ -1,12 +1,14 @@
 export const metadata = {
   title: "MPMR | Mongolian PUBG Mobile Ranking",
-  description: "Mongolia PUBG Mobile Ranking System"
+  description: "Mongolian PUBG Mobile Ranking System",
 };
 
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body style={{ margin: 0, background: "#080808", color: "white" }}>
+        {children}
+      </body>
     </html>
   );
 }
