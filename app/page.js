@@ -29,24 +29,6 @@ const DEFAULT_PLAYERS = [
   { name: "MGLKILLER", points: 4150, wins: 59, losses: 76, team: "MONGOLIA", country: "MONGOLIA", tournaments: 11, gameId: "", bio: "" },
 ];
 
-const NEWS = [
-  {
-    title: "MPMR RANKING SYSTEM",
-    date: "2026.12.28",
-    text: "Монголын PUBG Mobile тоглогчдын чансааны нэгдсэн систем.",
-  },
-  {
-    title: "COMPETITIVE SCENE",
-    date: "2026.12.28",
-    text: "Монголын PUBG Mobile тэмцээнүүд болон тоглогчдын амжилтыг нэг дор харуулна.",
-  },
-  {
-    title: "TOP PLAYERS",
-    date: "2026.12.28",
-    text: "MPMR-ийн тоглогчдын жагсаалт болон профайл.",
-  },
-];
-
 const TOURNAMENTS = [
   {
     name: "MPMR TDM OPEN",
@@ -98,6 +80,12 @@ export default function Home() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [matchPlayer, setMatchPlayer] = useState("");
   const [matchResult, setMatchResult] = useState("win");
+
+  const [news, setNews] = useState([]);
+  const [newsForm, setNewsForm] = useState({ title: "", text: "" });
+  const [newsFile, setNewsFile] = useState(null);
+  const [fileKey, setFileKey] = useState(0);
+  const [posting, setPosting] = useState(false);
 
   const red = "#e63946";
   const muted = "#969696";
@@ -186,6 +174,79 @@ export default function Home() {
   useEffect(() => {
     if (!admin) supabase?.auth.signOut();
   }, [admin]);
+
+  const fetchNews = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase
+      .from("mpmr_news")
+      .select("*")
+      .order("created_at", { ascending: false });
+    if (error) console.error("MPMR NEWS LOAD ERROR", error);
+    else setNews(data);
+  }, []);
+
+  useEffect(() => {
+    fetchNews();
+    const interval = setInterval(fetchNews, 30000);
+    return () => clearInterval(interval);
+  }, [fetchNews]);
+
+  // Утасны том зургийг жижигрүүлнэ
+  async function shrinkImage(file) {
+    const img = await createImageBitmap(file);
+    const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    return new Promise((resolve, reject) =>
+      canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("Зураг боловсруулж чадсангүй"))), "image/jpeg", 0.85)
+    );
+  }
+
+  async function publishNews() {
+    if (!supabase) return alert("SUPABASE NOT CONFIGURED");
+    if (!newsForm.title.trim()) return alert("ГАРЧИГ БИЧНЭ ҮҮ");
+    setPosting(true);
+    try {
+      let image_url = null;
+      let image_path = null;
+      if (newsFile) {
+        const blob = await shrinkImage(newsFile);
+        image_path = Date.now() + ".jpg";
+        const { error } = await supabase.storage
+          .from("mpmr-news")
+          .upload(image_path, blob, { contentType: "image/jpeg" });
+        if (error) throw error;
+        image_url = supabase.storage.from("mpmr-news").getPublicUrl(image_path).data.publicUrl;
+      }
+      const { error } = await supabase.from("mpmr_news").insert({
+        title: newsForm.title.trim(),
+        text: newsForm.text.trim(),
+        image_url,
+        image_path,
+      });
+      if (error) throw error;
+      setNewsForm({ title: "", text: "" });
+      setNewsFile(null);
+      setFileKey((k) => k + 1);
+      setMessage("МЭДЭЭ НИЙТЛЭГДЛЭЭ");
+      fetchNews();
+    } catch (e) {
+      setMessage("Мэдээ нийтлэхэд алдаа: " + e.message);
+      alert("Алдаа: " + e.message);
+    } finally {
+      setPosting(false);
+    }
+  }
+
+  async function deleteNews(item) {
+    if (!confirm("МЭДЭЭ УСТГАХ УУ? " + item.title)) return;
+    const { error } = await supabase.from("mpmr_news").delete().eq("id", item.id);
+    if (error) return alert("Алдаа: " + error.message);
+    if (item.image_path) await supabase.storage.from("mpmr-news").remove([item.image_path]);
+    fetchNews();
+  }
 
   async function persistPlayers(nextPlayers) {
     if (!supabase) {
@@ -408,13 +469,27 @@ export default function Home() {
     );
   }
 
-  const newsList = (items) => items.map((item) => (
-    <article className="news-card" key={item.title}>
-      <p style={{ color: red, fontSize: 12 }}>{item.date}</p>
-      <h3>{item.title}</h3>
-      <p style={{ color: muted, lineHeight: 1.7 }}>{item.text}</p>
-    </article>
-  ));
+  const newsList = (items) =>
+    items.length === 0 ? (
+      <p style={{ color: muted }}>Одоогоор мэдээ алга.</p>
+    ) : (
+      items.map((item) => (
+        <article className="news-card" key={item.id}>
+          {item.image_url && (
+            <img
+              src={item.image_url}
+              alt={item.title}
+              style={{ display: "block", width: "100%", maxHeight: 500, objectFit: "contain", borderRadius: 7, marginBottom: 15 }}
+            />
+          )}
+          <p style={{ color: red, fontSize: 12 }}>
+            {new Date(item.created_at).toLocaleDateString("mn-MN")}
+          </p>
+          <h3>{item.title}</h3>
+          <p style={{ color: muted, lineHeight: 1.7, whiteSpace: "pre-wrap" }}>{item.text}</p>
+        </article>
+      ))
+    );
 
   return (
     <main className="mpmr">
@@ -537,7 +612,7 @@ export default function Home() {
           <section className="container" style={{ background: "#101010" }}>
             <p className="section-label">LATEST UPDATES</p>
             <h2 style={{ fontSize: 32 }}>NEWS</h2>
-            {newsList(NEWS.slice(0, 2))}
+            {newsList(news.slice(0, 2))}
             <button onClick={() => navigate("news")} style={buttonStyle}>ALL NEWS →</button>
           </section>
         </>
@@ -624,6 +699,26 @@ export default function Home() {
           </div>
 
           <div className="admin-box">
+            <p className="section-label">NEWS MANAGEMENT</p>
+            <h2>ШИНЭ МЭДЭЭ</h2>
+            <div style={{ display: "grid", gap: 15, marginTop: 20 }}>
+              <input className="admin-input" placeholder="ГАРЧИГ" value={newsForm.title} onChange={(e) => setNewsForm({ ...newsForm, title: e.target.value })} />
+              <textarea className="admin-input" rows={5} placeholder="МЭДЭЭНИЙ ТЕКСТ" value={newsForm.text} onChange={(e) => setNewsForm({ ...newsForm, text: e.target.value })} />
+              <label className="admin-label">ЗУРАГ (заавал биш)</label>
+              <input key={fileKey} className="admin-input" type="file" accept="image/*" onChange={(e) => setNewsFile(e.target.files[0] || null)} />
+              <button className="red-button" onClick={publishNews} disabled={posting}>
+                {posting ? "НИЙТЭЛЖ БАЙНА..." : "МЭДЭЭ НИЙТЛЭХ +"}
+              </button>
+            </div>
+            {news.map((item) => (
+              <div className="admin-player" key={item.id}>
+                <span>{item.title}</span>
+                <button className="secondary-button" style={{ color: red }} onClick={() => deleteNews(item)}>DELETE</button>
+              </div>
+            ))}
+          </div>
+
+          <div className="admin-box">
             <p className="section-label">MATCH MANAGEMENT</p>
             <h2>RECORD MATCH</h2>
             <p style={{ color: muted, fontSize: 12 }}>Win: +25 points | Loss: -10 points</p>
@@ -664,7 +759,7 @@ export default function Home() {
       {page === "news" && (
         <section className="container">
           <PageTitle label="MPMR NEWS" title="NEWS & UPDATES" text="PUBG Mobile-ийн мэдээ болон MPMR системийн шинэчлэлт." />
-          {newsList(NEWS)}
+          {newsList(news)}
         </section>
       )}
 
