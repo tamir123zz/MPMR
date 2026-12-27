@@ -1,11 +1,10 @@
 
 export default function Home() {
   const players = [
-    { rank: 1, name: "PLAYER 01", team: "MONGOLIA", points: 2500 },
-    { rank: 2, name: "PLAYER 02", team: "MONGOLIA", points: 2300 },
-    { rank: 3, name: "PLAYER 03", team: "MONGOLIA", points: 2100 },
-    { rank: 4, name: "PLAYER 04", team: "MONGOLIA", points: 1950 },
-    { rank: 5, name: "PLAYER 05", team: "MONGOLIA", points: 1800 },
+    { rank: 1, name: "OWARI", team: "MONGOLIA", points: 2500 },
+    { rank: 2, name: "TAMIR", team: "MONGOLIA", points: 2300 },
+    { rank: 3, name: "KEZO", team: "MONGOLIA", points: 2100 },
+    { rank: 4, name: "POHUI", team: "MONGOLIA", points: 1950 },
   ];
 
   const linkStyle = {
