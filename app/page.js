@@ -1,7 +1,7 @@
 
 export default function Home() {
   const players = [
-    { rank: 1, name: "OWARI", team: "MONGOLIA", points: 2500 },
+    { rank: 1, name: "OWARI", team: "MONGOLIA", points: 9999 },
     { rank: 2, name: "TAMIR", team: "MONGOLIA", points: 2300 },
     { rank: 3, name: "KEZO", team: "MONGOLIA", points: 2100 },
     { rank: 4, name: "POHUI", team: "MONGOLIA", points: 1950 },
