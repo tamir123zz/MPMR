@@ -4,173 +4,234 @@
 import { useState } from "react";
 
 export default function Home() {
+  const [page, setPage] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
   const [selectedPlayer, setSelectedPlayer] = useState(null);
 
-  const [players, setPlayers] = useState([
+  const players = [
     {
       rank: 1,
       name: "OWARI",
-      team: "MONGOLIA",
+      country: "MONGOLIA",
       points: 9999,
-      mvp: 12,
-      tournaments: 8,
-      wins: 15,
-      bio: "Mongolian PUBG Mobile Player",
+      wins: 120,
+      losses: 15,
+      tournaments: 18,
+      team: "MONGOLIA",
     },
     {
       rank: 2,
       name: "TAMIR",
-      team: "MONGOLIA",
+      country: "MONGOLIA",
       points: 2300,
-      mvp: 5,
-      tournaments: 6,
-      wins: 9,
-      bio: "Mongolian PUBG Mobile Player",
+      wins: 85,
+      losses: 22,
+      tournaments: 12,
+      team: "MONGOLIA",
     },
     {
       rank: 3,
       name: "KEZO",
-      team: "MONGOLIA",
+      country: "MONGOLIA",
       points: 2100,
-      mvp: 3,
-      tournaments: 4,
-      wins: 6,
-      bio: "Mongolian PUBG Mobile Player",
+      wins: 70,
+      losses: 30,
+      tournaments: 10,
+      team: "MONGOLIA",
     },
     {
       rank: 4,
       name: "POHUI",
-      team: "MONGOLIA",
+      country: "MONGOLIA",
       points: 1950,
-      mvp: 2,
-      tournaments: 3,
-      wins: 5,
-      bio: "Mongolian PUBG Mobile Player",
+      wins: 60,
+      losses: 25,
+      tournaments: 8,
+      team: "MONGOLIA",
     },
-  ]);
+  ];
 
-  const [news, setNews] = useState([
+  const news = [
     {
       title: "MPMR RANKING SYSTEM",
-      description:
-        "Монголын PUBG Mobile тоглогчдын чансааны систем.",
-      date: "2026",
+      date: "2026.12.28",
+      text: "Монголын PUBG Mobile тоглогчдын чансааны систем.",
     },
-  ]);
-
-  const [newPlayer, setNewPlayer] = useState({
-    name: "",
-    team: "MONGOLIA",
-    points: 100,
-  });
-
-  const [newNews, setNewNews] = useState({
-    title: "",
-    description: "",
-  });
-
-  const [editPoints, setEditPoints] = useState("");
-
-  const categories = [
-    "ALL PLAYERS",
-    "TOURNAMENT TDM",
-    "AMATEUR TDM",
-    "BATTLE ROYALE",
+    {
+      title: "COMPETITIVE SCENE",
+      date: "2026.12.28",
+      text: "Монголын PUBG Mobile тэмцээнүүд болон тоглогчдын амжилт.",
+    },
   ];
+
+  const tournaments = [
+    {
+      name: "MPMR TDM OPEN",
+      date: "2027.01.15",
+      players: 32,
+      status: "UPCOMING",
+      mode: "TOURNAMENT TDM",
+    },
+    {
+      name: "MPMR AMATEUR CUP",
+      date: "2027.01.20",
+      players: 16,
+      status: "UPCOMING",
+      mode: "AMATEUR TDM",
+    },
+  ];
+
+  const admins = [
+    {
+      name: "TAMIR",
+      role: "FOUNDER / DEVELOPER",
+    },
+    {
+      name: "OWARI",
+      role: "FOUNDER / DEVELOPER",
+    },
+  ];
+
+  const red = "#e63946";
+  const muted = "#888";
+  const border = "1px solid #252525";
+
+  const buttonStyle = {
+    background: "#111",
+    border: border,
+    color: "white",
+    padding: "12px 18px",
+    cursor: "pointer",
+    fontSize: 13,
+  };
 
   const linkStyle = {
     color: "#aaa",
     textDecoration: "none",
-    fontSize: 14,
-  };
-
-  function addPlayer() {
-    if (!newPlayer.name.trim()) return;
-
-    setPlayers((prev) => [
-      ...prev,
-      {
-        rank: prev.length + 1,
-        name: newPlayer.name.toUpperCase(),
-        team: newPlayer.team,
-        points: Number(newPlayer.points),
-        mvp: 0,
-        tournaments: 0,
-        wins: 0,
-        bio: "Mongolian PUBG Mobile Player",
-      },
-    ]);
-
-    setNewPlayer({
-      name: "",
-      team: "MONGOLIA",
-      points: 100,
-    });
-  }
-
-  function deletePlayer(name) {
-    setPlayers((prev) =>
-      prev
-        .filter((player) => player.name !== name)
-        .map((player, index) => ({
-          ...player,
-          rank: index + 1,
-        }))
-    );
-
-    if (selectedPlayer?.name === name) {
-      setSelectedPlayer(null);
-    }
-  }
-
-  function updatePoints(name, points) {
-    setPlayers((prev) =>
-      prev.map((player) =>
-        player.name === name
-          ? { ...player, points: Number(points) }
-          : player
-      )
-    );
-  }
-
-  function addNews() {
-    if (!newNews.title.trim()) return;
-
-    setNews((prev) => [
-      {
-        title: newNews.title,
-        description: newNews.description,
-        date: new Date().getFullYear(),
-      },
-      ...prev,
-    ]);
-
-    setNewNews({
-      title: "",
-      description: "",
-    });
-  }
-
-  const inputStyle = {
-    background: "#080808",
-    color: "white",
-    border: "1px solid #333",
-    padding: 12,
-    width: "100%",
-    boxSizing: "border-box",
-    marginBottom: 12,
-  };
-
-  const buttonStyle = {
-    background: "#e63946",
-    color: "white",
-    border: "none",
-    padding: "12px 20px",
+    fontSize: 13,
     cursor: "pointer",
-    fontWeight: "bold",
   };
+
+  function navigate(target) {
+    setPage(target);
+    setSelectedPlayer(null);
+    setMenuOpen(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openPlayer(player) {
+    setSelectedPlayer(player);
+    setPage("profile");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function RankingTable({ data }) {
+    return (
+      <div style={{ overflowX: "auto" }}>
+        <table
+          style={{
+            width: "100%",
+            minWidth: 500,
+            borderCollapse: "collapse",
+          }}
+        >
+          <thead>
+            <tr style={{ color: muted, textAlign: "left" }}>
+              <th style={{ padding: 18 }}>RANK</th>
+              <th>PLAYER</th>
+              <th>COUNTRY</th>
+              <th>POINTS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            {data.map((player) => (
+              <tr
+                key={player.name}
+                style={{
+                  background: "#111",
+                  borderTop: border,
+                }}
+              >
+                <td style={{ padding: 20, color: red }}>
+                  #{player.rank}
+                </td>
+
+                <td style={{ padding: 12 }}>
+                  <button
+                    onClick={() => openPlayer(player)}
+                    style={{
+                      background: "none",
+                      border: "none",
+                      color: "white",
+                      fontWeight: "bold",
+                      cursor: "pointer",
+                      fontSize: 15,
+                    }}
+                  >
+                    {player.name} →
+                  </button>
+                </td>
+
+                <td style={{ color: muted }}>
+                  {player.country}
+                </td>
+
+                <td style={{ fontWeight: "bold" }}>
+                  {player.points.toLocaleString()}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    );
+  }
+
+  function StatCard({ title, value }) {
+    return (
+      <div
+        style={{
+          background: "#111",
+          border: border,
+          padding: 25,
+        }}
+      >
+        <p style={{ color: muted, fontSize: 12 }}>
+          {title}
+        </p>
+        <h2 style={{ color: red, fontSize: 30 }}>
+          {value}
+        </h2>
+      </div>
+    );
+  }
+
+  function PageTitle({ label, title, text }) {
+    return (
+      <div style={{ marginBottom: 40 }}>
+        <p
+          style={{
+            color: red,
+            letterSpacing: 3,
+            fontSize: 12,
+          }}
+        >
+          {label}
+        </p>
+
+        <h1 style={{ fontSize: 42, margin: "15px 0" }}>
+          {title}
+        </h1>
+
+        {text && (
+          <p style={{ color: muted, lineHeight: 1.8 }}>
+            {text}
+          </p>
+        )}
+      </div>
+    );
+  }
 
   return (
     <main
@@ -189,610 +250,482 @@ export default function Home() {
           justifyContent: "space-between",
           alignItems: "center",
           padding: "22px 8%",
-          borderBottom: "1px solid #222",
+          borderBottom: border,
           flexWrap: "wrap",
           gap: 20,
         }}
       >
-        <a
-          href="#home"
+        <button
+          onClick={() => navigate("home")}
           style={{
-            textDecoration: "none",
+            background: "none",
+            border: "none",
             color: "white",
+            fontSize: 24,
+            fontWeight: "bold",
+            letterSpacing: 3,
+            cursor: "pointer",
           }}
         >
-          <h2 style={{ margin: 0, letterSpacing: 3 }}>
-            <span style={{ color: "#e63946" }}>M</span>PMR
-          </h2>
-        </a>
-
-        <div
-          style={{
-            display: "flex",
-            gap: 25,
-            flexWrap: "wrap",
-          }}
-        >
-          <a href="#home" style={linkStyle}>
-            HOME
-          </a>
-
-          <a href="#rankings" style={linkStyle}>
-            RANKINGS
-          </a>
-
-          <a href="#tournaments" style={linkStyle}>
-            TOURNAMENTS
-          </a>
-
-          <a href="#news" style={linkStyle}>
-            NEWS
-          </a>
-
-          <a href="#about" style={linkStyle}>
-            ABOUT
-          </a>
-        </div>
+          <span style={{ color: red }}>M</span>PMR
+        </button>
 
         <button
           onClick={() => setMenuOpen(!menuOpen)}
           style={{
-            background: "#111",
-            border: "1px solid #333",
-            color: "white",
-            padding: "10px 16px",
-            fontSize: 20,
-            cursor: "pointer",
+            ...buttonStyle,
+            fontSize: 22,
           }}
         >
           {menuOpen ? "✕" : "☰"}
         </button>
       </nav>
 
-      {/* CATEGORY MENU */}
+      {/* MENU */}
 
       {menuOpen && (
         <section
           style={{
-            background: "#111",
+            background: "#101010",
             padding: "35px 8%",
+            borderBottom: border,
           }}
         >
+          <p style={{ color: red, letterSpacing: 3 }}>
+            NAVIGATION
+          </p>
+
           <div
             style={{
               display: "grid",
               gridTemplateColumns:
-                "repeat(auto-fit,minmax(220px,1fr))",
-              gap: 15,
+                "repeat(auto-fit, minmax(200px, 1fr))",
+              gap: 12,
             }}
           >
-            {categories.map((item) => (
-              <a
-                key={item}
-                href="#rankings"
-                onClick={() => setMenuOpen(false)}
+            {[
+              ["HOME", "home"],
+              ["RANK", "rank"],
+              ["NEWS", "news"],
+              ["TOURNAMENT", "tournament"],
+              ["ADMINS", "admins"],
+              ["ABOUT", "about"],
+            ].map(([name, target]) => (
+              <button
+                key={target}
+                onClick={() => navigate(target)}
                 style={{
-                  background: "#080808",
-                  border: "1px solid #252525",
-                  padding: 25,
-                  textDecoration: "none",
-                  color: "white",
+                  ...buttonStyle,
+                  textAlign: "left",
+                  padding: 22,
                 }}
               >
-                <p style={{ color: "#e63946" }}>
-                  MPMR CATEGORY
-                </p>
-
-                <h3>{item}</h3>
-
-                <p style={{ color: "#777" }}>
-                  PLAYER RANKINGS →
-                </p>
-              </a>
+                {name} →
+              </button>
             ))}
           </div>
         </section>
       )}
 
-      {/* HOME */}
+      {/* HOME PAGE */}
 
-      <section
-        id="home"
-        style={{
-          padding: "100px 8%",
-          background:
-            "linear-gradient(110deg,#111,#080808 70%)",
-        }}
-      >
-        <p
-          style={{
-            color: "#e63946",
-            letterSpacing: 4,
-            fontSize: 12,
-          }}
-        >
-          MONGOLIAN PUBG MOBILE
-        </p>
-
-        <h1
-          style={{
-            fontSize: "clamp(42px,7vw,80px)",
-            lineHeight: 1.1,
-          }}
-        >
-          THE OFFICIAL
-          <br />
-          <span style={{ color: "#e63946" }}>
-            RANKING SYSTEM
-          </span>
-        </h1>
-
-        <p
-          style={{
-            color: "#999",
-            maxWidth: 500,
-            lineHeight: 1.8,
-          }}
-        >
-          Монголын PUBG Mobile тоглогчдын ур чадвар,
-          амжилт, чансааг нэг дор.
-        </p>
-
-        <a
-          href="#rankings"
-          style={{
-            display: "inline-block",
-            marginTop: 25,
-            padding: "16px 28px",
-            background: "#e63946",
-            color: "white",
-            textDecoration: "none",
-            fontWeight: "bold",
-          }}
-        >
-          EXPLORE RANKINGS →
-        </a>
-      </section>
-
-      {/* RANKING */}
-
-      <section id="rankings" style={{ padding: "70px 8%" }}>
-        <p
-          style={{
-            color: "#e63946",
-            letterSpacing: 3,
-          }}
-        >
-          MONGOLIA LEADERBOARD
-        </p>
-
-        <h2 style={{ fontSize: 35 }}>
-          TOP PLAYERS
-        </h2>
-
-        <div style={{ overflowX: "auto" }}>
-          <table
+      {page === "home" && (
+        <>
+          <section
             style={{
-              width: "100%",
-              borderCollapse: "collapse",
-              minWidth: 500,
+              padding: "90px 8%",
+              background:
+                "linear-gradient(110deg, #151515, #080808 75%)",
             }}
           >
-            <thead>
-              <tr style={{ color: "#777", textAlign: "left" }}>
-                <th style={{ padding: 18 }}>RANK</th>
-                <th>PLAYER</th>
-                <th>TEAM</th>
-                <th>POINTS</th>
-              </tr>
-            </thead>
+            <p
+              style={{
+                color: red,
+                letterSpacing: 4,
+                fontSize: 12,
+              }}
+            >
+              MONGOLIAN PUBG MOBILE
+            </p>
 
-            <tbody>
-              {players
-                .slice()
-                .sort((a, b) => b.points - a.points)
-                .map((player, index) => (
-                  <tr
-                    key={player.name}
-                    style={{
-                      background: "#111",
-                      borderTop: "1px solid #222",
-                    }}
-                  >
-                    <td style={{ padding: 20, color: "#e63946" }}>
-                      #{index + 1}
-                    </td>
+            <h1
+              style={{
+                fontSize: "clamp(40px, 7vw, 75px)",
+                lineHeight: 1.1,
+              }}
+            >
+              THE OFFICIAL
+              <br />
+              <span style={{ color: red }}>
+                RANKING SYSTEM
+              </span>
+            </h1>
 
-                    <td>
-                      <button
-                        onClick={() => {
-                          setSelectedPlayer(player);
-                          setEditPoints(String(player.points));
-                        }}
-                        style={{
-                          background: "transparent",
-                          border: "none",
-                          color: "white",
-                          fontWeight: "bold",
-                          cursor: "pointer",
-                          fontSize: 15,
-                        }}
-                      >
-                        {player.name} ↗
-                      </button>
-                    </td>
+            <p
+              style={{
+                color: muted,
+                maxWidth: 500,
+                lineHeight: 1.8,
+              }}
+            >
+              Монголын PUBG Mobile тоглогчдын ур чадвар,
+              амжилт, чансааг нэг дор.
+            </p>
 
-                    <td style={{ color: "#999" }}>
-                      {player.team}
-                    </td>
+            <button
+              onClick={() => navigate("rank")}
+              style={{
+                background: red,
+                border: "none",
+                color: "white",
+                padding: "16px 28px",
+                marginTop: 20,
+                cursor: "pointer",
+                fontWeight: "bold",
+              }}
+            >
+              EXPLORE RANKINGS →
+            </button>
+          </section>
 
-                    <td style={{ fontWeight: "bold" }}>
-                      {player.points}
-                    </td>
-                  </tr>
-                ))}
-            </tbody>
-          </table>
-        </div>
+          {/* HOME RANKING */}
 
-        <p style={{ color: "#555", fontSize: 12 }}>
-          DEMO DATA — NOT OFFICIAL PLAYER RESULTS
-        </p>
-      </section>
+          <section style={{ padding: "60px 8%" }}>
+            <p style={{ color: red, letterSpacing: 3 }}>
+              MONGOLIA LEADERBOARD
+            </p>
 
-      {/* PLAYER PROFILE */}
+            <h2 style={{ fontSize: 35 }}>
+              TOP PLAYERS
+            </h2>
 
-      {selectedPlayer && (
-        <section
-          style={{
-            padding: "70px 8%",
-            background: "#111",
-            borderTop: "1px solid #333",
-          }}
-        >
-          <button
-            onClick={() => setSelectedPlayer(null)}
+            <RankingTable data={players} />
+
+            <button
+              onClick={() => navigate("rank")}
+              style={{
+                ...buttonStyle,
+                marginTop: 25,
+              }}
+            >
+              VIEW ALL PLAYERS →
+            </button>
+          </section>
+
+          {/* HOME NEWS */}
+
+          <section
             style={{
-              background: "transparent",
-              color: "#999",
-              border: "1px solid #333",
-              padding: 12,
-              cursor: "pointer",
+              padding: "60px 8%",
+              background: "#111",
             }}
+          >
+            <p style={{ color: red, letterSpacing: 3 }}>
+              LATEST UPDATES
+            </p>
+
+            <h2 style={{ fontSize: 35 }}>NEWS</h2>
+
+            {news.slice(0, 2).map((item) => (
+              <div
+                key={item.title}
+                style={{
+                  padding: 25,
+                  background: "#080808",
+                  border: border,
+                  marginBottom: 12,
+                }}
+              >
+                <h3>{item.title}</h3>
+                <p style={{ color: muted }}>
+                  {item.text}
+                </p>
+              </div>
+            ))}
+
+            <button
+              onClick={() => navigate("news")}
+              style={buttonStyle}
+            >
+              ALL NEWS →
+            </button>
+          </section>
+        </>
+      )}
+
+      {/* RANK PAGE */}
+
+      {page === "rank" && (
+        <section style={{ padding: "70px 8%" }}>
+          <PageTitle
+            label="MPMR RANKING"
+            title="PLAYER RANKINGS"
+            text="Монголын PUBG Mobile тоглогчдын нэгдсэн чансаа."
+          />
+
+          <RankingTable data={players} />
+
+          <p style={{ color: "#555", fontSize: 12 }}>
+            DEMO DATA — NOT OFFICIAL PLAYER RESULTS
+          </p>
+        </section>
+      )}
+
+      {/* PLAYER PROFILE PAGE */}
+
+      {page === "profile" && selectedPlayer && (
+        <section style={{ padding: "70px 8%" }}>
+          <button
+            onClick={() => navigate("rank")}
+            style={buttonStyle}
           >
             ← BACK TO RANKING
           </button>
 
-          <p
+          <div
             style={{
-              color: "#e63946",
-              letterSpacing: 3,
-              marginTop: 35,
+              padding: "45px 0",
+              borderBottom: border,
             }}
           >
-            PLAYER PROFILE
-          </p>
+            <p style={{ color: red, letterSpacing: 3 }}>
+              MPMR PLAYER PROFILE
+            </p>
 
-          <h1
-            style={{
-              fontSize: "clamp(40px,7vw,70px)",
-              margin: "15px 0",
-            }}
-          >
-            {selectedPlayer.name}
-          </h1>
+            <h1 style={{ fontSize: 55 }}>
+              {selectedPlayer.name}
+            </h1>
 
-          <p style={{ color: "#999" }}>
-            {selectedPlayer.team}
-          </p>
+            <p style={{ color: muted }}>
+              {selectedPlayer.country} · RANK #
+              {selectedPlayer.rank}
+            </p>
 
-          <p style={{ color: "#777" }}>
-            {selectedPlayer.bio}
-          </p>
+            <h2 style={{ color: red, fontSize: 40 }}>
+              {selectedPlayer.points.toLocaleString()} PTS
+            </h2>
+          </div>
 
           <div
             style={{
               display: "grid",
               gridTemplateColumns:
-                "repeat(auto-fit,minmax(180px,1fr))",
+                "repeat(auto-fit, minmax(180px, 1fr))",
               gap: 15,
               marginTop: 35,
             }}
           >
-            {[
-              ["REGION RANK", "#" + selectedPlayer.rank],
-              ["RANK POINTS", selectedPlayer.points],
-              ["MVP AWARDS", selectedPlayer.mvp],
-              ["TOURNAMENTS", selectedPlayer.tournaments],
-              ["MATCH WINS", selectedPlayer.wins],
-            ].map(([label, value]) => (
+            <StatCard
+              title="TOTAL WINS"
+              value={selectedPlayer.wins}
+            />
+
+            <StatCard
+              title="TOTAL LOSSES"
+              value={selectedPlayer.losses}
+            />
+
+            <StatCard
+              title="TOURNAMENTS"
+              value={selectedPlayer.tournaments}
+            />
+
+            <StatCard
+              title="RANK"
+              value={"#" + selectedPlayer.rank}
+            />
+          </div>
+
+          <h2 style={{ marginTop: 50 }}>
+            PLAYER INFORMATION
+          </h2>
+
+          <div style={{ color: muted, lineHeight: 2 }}>
+            <p>Player: {selectedPlayer.name}</p>
+            <p>Country: {selectedPlayer.country}</p>
+            <p>Team: {selectedPlayer.team}</p>
+            <p>Ranking Points: {selectedPlayer.points}</p>
+          </div>
+        </section>
+      )}
+
+      {/* NEWS PAGE */}
+
+      {page === "news" && (
+        <section style={{ padding: "70px 8%" }}>
+          <PageTitle
+            label="MPMR NEWS"
+            title="NEWS & UPDATES"
+            text="PUBG Mobile-ийн мэдээ, мэдээлэл болон MPMR системийн шинэчлэлт."
+          />
+
+          {news.map((item, index) => (
+            <article
+              key={index}
+              style={{
+                background: "#111",
+                border: border,
+                padding: 30,
+                marginBottom: 20,
+              }}
+            >
+              <p style={{ color: red, fontSize: 12 }}>
+                {item.date}
+              </p>
+
+              <h2>{item.title}</h2>
+
+              <p style={{ color: muted, lineHeight: 1.8 }}>
+                {item.text}
+              </p>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {/* TOURNAMENT PAGE */}
+
+      {page === "tournament" && (
+        <section style={{ padding: "70px 8%" }}>
+          <PageTitle
+            label="COMPETITIVE SCENE"
+            title="TOURNAMENTS"
+            text="Монголын PUBG Mobile тэмцээнүүдийн зар, оролцогчид болон үр дүн."
+          />
+
+          {tournaments.map((item, index) => (
+            <article
+              key={index}
+              style={{
+                background: "#111",
+                border: border,
+                padding: 30,
+                marginBottom: 20,
+              }}
+            >
+              <p style={{ color: red }}>
+                {item.status}
+              </p>
+
+              <h2>{item.name}</h2>
+
+              <p style={{ color: muted }}>
+                MODE: {item.mode}
+              </p>
+
+              <p style={{ color: muted }}>
+                DATE: {item.date}
+              </p>
+
+              <p style={{ color: muted }}>
+                PARTICIPANTS: {item.players}
+              </p>
+
+              <p style={{ color: muted }}>
+                Монголын PUBG Mobile тэмцээний мэдээлэл.
+              </p>
+            </article>
+          ))}
+        </section>
+      )}
+
+      {/* ADMINS PAGE */}
+
+      {page === "admins" && (
+        <section style={{ padding: "70px 8%" }}>
+          <PageTitle
+            label="MPMR TEAM"
+            title="ADMINISTRATORS"
+            text="MPMR ranking системийг хөгжүүлж, удирдаж буй баг."
+          />
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 20,
+            }}
+          >
+            {admins.map((admin) => (
               <div
-                key={label}
+                key={admin.name}
                 style={{
-                  background: "#080808",
-                  border: "1px solid #252525",
-                  padding: 25,
+                  background: "#111",
+                  border: border,
+                  padding: 35,
                 }}
               >
-                <p style={{ color: "#777", fontSize: 12 }}>
-                  {label}
+                <p style={{ color: red }}>
+                  MPMR ADMIN
                 </p>
 
-                <h2 style={{ color: "#e63946" }}>
-                  {value}
+                <h2 style={{ fontSize: 30 }}>
+                  {admin.name}
                 </h2>
+
+                <p style={{ color: muted }}>
+                  {admin.role}
+                </p>
               </div>
             ))}
           </div>
         </section>
       )}
 
-      {/* NEWS */}
+      {/* ABOUT PAGE */}
 
-      <section
-        id="news"
-        style={{
-          padding: "70px 8%",
-          background: "#111",
-        }}
-      >
-        <p style={{ color: "#e63946", letterSpacing: 3 }}>
-          LATEST UPDATES
-        </p>
-
-        <h2 style={{ fontSize: 35 }}>
-          NEWS & ANNOUNCEMENTS
-        </h2>
-
-        <div
+      {page === "about" && (
+        <section
           style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit,minmax(250px,1fr))",
-            gap: 15,
+            padding: "100px 8%",
+            textAlign: "center",
           }}
         >
-          {news.map((item, index) => (
-            <div
-              key={index}
-              style={{
-                background: "#080808",
-                border: "1px solid #252525",
-                padding: 25,
-              }}
-            >
-              <p style={{ color: "#e63946", fontSize: 12 }}>
-                MPMR NEWS / {item.date}
-              </p>
+          <p style={{ color: red, letterSpacing: 4 }}>
+            ABOUT THE PROJECT
+          </p>
 
-              <h3>{item.title}</h3>
+          <h1 style={{ fontSize: 55 }}>
+            MPMR
+          </h1>
 
-              <p style={{ color: "#888", lineHeight: 1.7 }}>
-                {item.description}
-              </p>
-            </div>
-          ))}
-        </div>
-      </section>
+          <h2>
+            Mongolian PUBG Mobile Ranking
+          </h2>
 
-      {/* TOURNAMENTS */}
-
-      <section
-        id="tournaments"
-        style={{
-          padding: "60px 8%",
-        }}
-      >
-        <p style={{ color: "#e63946", letterSpacing: 3 }}>
-          COMPETITIVE SCENE
-        </p>
-
-        <h2 style={{ fontSize: 35 }}>
-          TOURNAMENTS
-        </h2>
-
-        <p style={{ color: "#888" }}>
-          Монголын PUBG Mobile тэмцээнүүдийн чансаа,
-          үр дүн болон тоглогчдын амжилт.
-        </p>
-      </section>
-
-      {/* ADMIN DASHBOARD */}
-
-      <section
-        style={{
-          padding: "40px 8%",
-          borderTop: "1px solid #222",
-        }}
-      >
-        <button
-          onClick={() => setAdminOpen(!adminOpen)}
-          style={buttonStyle}
-        >
-          {adminOpen ? "CLOSE ADMIN PANEL" : "ADMIN DASHBOARD ⚙"}
-        </button>
-
-        {adminOpen && (
-          <div
+          <p
             style={{
-              marginTop: 35,
-              padding: 30,
-              background: "#111",
-              border: "1px solid #333",
+              color: muted,
+              maxWidth: 650,
+              margin: "30px auto",
+              lineHeight: 2,
             }}
           >
-            <p style={{ color: "#e63946", letterSpacing: 3 }}>
-              MPMR MANAGEMENT
-            </p>
+            MPMR нь Монголын PUBG Mobile тоглогчдын
+            ур чадвар, тэмцээний амжилт, оноо болон
+            чансааг нэгдсэн байдлаар харуулах зорилготой
+            ranking платформ юм.
+          </p>
 
-            <h2>ADMIN DASHBOARD</h2>
+          <h2 style={{ letterSpacing: 5 }}>
+            TAMIR
+            <span style={{ color: red }}> × </span>
+            OWARI
+          </h2>
 
-            {/* ADD PLAYER */}
-
-            <h3>ADD PLAYER</h3>
-
-            <input
-              style={inputStyle}
-              placeholder="Player Name"
-              value={newPlayer.name}
-              onChange={(e) =>
-                setNewPlayer({
-                  ...newPlayer,
-                  name: e.target.value,
-                })
-              }
-            />
-
-            <input
-              style={inputStyle}
-              placeholder="Team"
-              value={newPlayer.team}
-              onChange={(e) =>
-                setNewPlayer({
-                  ...newPlayer,
-                  team: e.target.value,
-                })
-              }
-            />
-
-            <input
-              style={inputStyle}
-              type="number"
-              placeholder="Ranking Points"
-              value={newPlayer.points}
-              onChange={(e) =>
-                setNewPlayer({
-                  ...newPlayer,
-                  points: e.target.value,
-                })
-              }
-            />
-
-            <button onClick={addPlayer} style={buttonStyle}>
-              + ADD PLAYER
-            </button>
-
-            {/* MANAGE PLAYERS */}
-
-            <h3 style={{ marginTop: 45 }}>
-              MANAGE PLAYERS
-            </h3>
-
-            {players.map((player) => (
-              <div
-                key={player.name}
-                style={{
-                  display: "flex",
-                  flexWrap: "wrap",
-                  alignItems: "center",
-                  gap: 12,
-                  padding: 15,
-                  background: "#080808",
-                  borderBottom: "1px solid #222",
-                }}
-              >
-                <strong style={{ flex: 1 }}>
-                  {player.name}
-                </strong>
-
-                <input
-                  type="number"
-                  value={player.points}
-                  onChange={(e) =>
-                    updatePoints(player.name, e.target.value)
-                  }
-                  style={{
-                    ...inputStyle,
-                    width: 120,
-                    margin: 0,
-                  }}
-                />
-
-                <button
-                  onClick={() => deletePlayer(player.name)}
-                  style={{
-                    background: "#7d1d25",
-                    color: "white",
-                    border: "none",
-                    padding: 12,
-                    cursor: "pointer",
-                  }}
-                >
-                  DELETE
-                </button>
-              </div>
-            ))}
-
-            {/* ADD NEWS */}
-
-            <h3 style={{ marginTop: 45 }}>
-              PUBLISH NEWS
-            </h3>
-
-            <input
-              style={inputStyle}
-              placeholder="News Title"
-              value={newNews.title}
-              onChange={(e) =>
-                setNewNews({
-                  ...newNews,
-                  title: e.target.value,
-                })
-              }
-            />
-
-            <textarea
-              style={{
-                ...inputStyle,
-                minHeight: 120,
-              }}
-              placeholder="News Description"
-              value={newNews.description}
-              onChange={(e) =>
-                setNewNews({
-                  ...newNews,
-                  description: e.target.value,
-                })
-              }
-            />
-
-            <button onClick={addNews} style={buttonStyle}>
-              PUBLISH NEWS
-            </button>
-          </div>
-        )}
-      </section>
-
-      {/* ABOUT */}
-
-      <section
-        id="about"
-        style={{
-          padding: "70px 8%",
-          textAlign: "center",
-        }}
-      >
-        <h2>MPMR</h2>
-
-        <p style={{ color: "#999" }}>
-          Mongolian PUBG Mobile Ranking System
-        </p>
-
-        <h3 style={{ letterSpacing: 4 }}>
-          TAMIR <span style={{ color: "#e63946" }}>×</span> OWARI
-        </h3>
-
-        <p style={{ color: "#555", fontSize: 12 }}>
-          BUILT FOR THE MONGOLIAN PUBG MOBILE COMMUNITY
-        </p>
-      </section>
+          <p style={{ color: muted }}>
+            FOUNDERS & DEVELOPERS
+          </p>
+        </section>
+      )}
 
       {/* FOOTER */}
 
       <footer
         style={{
-          padding: 25,
-          borderTop: "1px solid #222",
+          padding: 30,
+          borderTop: border,
           textAlign: "center",
           color: "#555",
           fontSize: 12,
