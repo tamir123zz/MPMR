@@ -938,18 +938,6 @@ export default function Home() {
             font-size: 9px;
           }
         }
-        .profile-stats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
-  margin-top: 25px;
-}
-
-@media (min-width: 800px) {
-  .profile-stats {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
       `}</style>
 
       <nav className="navbar">
@@ -1226,7 +1214,20 @@ export default function Home() {
             <StatCard title="CURRENT RANK" value={"#" + selectedPlayer.rank} />
           </div>
 
-          
+          <style jsx>{`
+            .profile-stats {
+              display: grid;
+              grid-template-columns: repeat(2, minmax(0, 1fr));
+              gap: 12px;
+              margin-top: 25px;
+            }
+
+            @media (min-width: 800px) {
+              .profile-stats {
+                grid-template-columns: repeat(3, minmax(0, 1fr));
+              }
+            }
+          `}</style>
 
           <div style={{ marginTop: 35 }}>
             <h2>PLAYER INFORMATION</h2>
