@@ -500,7 +500,7 @@ export default function Home() {
             }}
           >
             {[
-              ["WORLD RANK", "#" + selectedPlayer.rank],
+              ["REGION RANK", "#" + selectedPlayer.rank],
               ["RANK POINTS", selectedPlayer.points],
               ["MVP AWARDS", selectedPlayer.mvp],
               ["TOURNAMENTS", selectedPlayer.tournaments],
