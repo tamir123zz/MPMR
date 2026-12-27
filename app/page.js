@@ -36,7 +36,7 @@ const NEWS = [
     text: "Монголын PUBG Mobile тэмцээнүүд болон тоглогчдын амжилтыг нэг дор харуулна.",
   },
   {
-    title: "TOP 10 PLAYERS",
+    title: "TOP PLAYERS",
     date: "2026.12.28",
     text: "MPMR-ийн тоглогчдын жагсаалт болон профайл.",
   },
