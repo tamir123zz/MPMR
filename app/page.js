@@ -11,6 +11,8 @@ const supabase =
     ? createClient(SUPABASE_URL, SUPABASE_KEY)
     : null;
 
+const ADMIN_PIN = "MPMR2027asd";
+
 const DEFAULT_PLAYERS = [
   { name: "OWARI", points: 9850, wins: 156, losses: 32, team: "OWARI", country: "MONGOLIA", tournaments: 24, gameId: "", bio: "MPMR TOP PLAYER" },
   { name: "TAMIR", points: 8720, wins: 134, losses: 45, team: "MPMR", country: "MONGOLIA", tournaments: 21, gameId: "", bio: "MPMR FOUNDER" },
@@ -120,8 +122,6 @@ export default function Home() {
     borderRadius: 7,
   };
 
-  // LOAD PLAYERS FROM SUPABASE
-
   const fetchPlayers = useCallback(async () => {
     if (!supabase) {
       setSyncStatus("SUPABASE NOT CONFIGURED");
@@ -190,11 +190,7 @@ export default function Home() {
     };
   }, [fetchPlayers]);
 
-  // SAVE PLAYERS TO DATABASE
-
   async function persistPlayers(nextPlayers) {
-    setPlayers(nextPlayers);
-
     if (!supabase) {
       setMessage("Supabase холболт хийгдээгүй байна.");
       return false;
@@ -215,6 +211,7 @@ export default function Home() {
 
       if (error) throw error;
 
+      setPlayers(nextPlayers);
       setSyncStatus("LIVE DATABASE");
       return true;
     } catch (e) {
@@ -224,8 +221,6 @@ export default function Home() {
       return false;
     }
   }
-
-  // AUTO RANK
 
   const rankedPlayers = [...players]
     .sort((a, b) => Number(b.points) - Number(a.points))
@@ -237,8 +232,6 @@ export default function Home() {
   const filteredPlayers = rankedPlayers.filter((p) =>
     p.name.toLowerCase().includes(search.toLowerCase())
   );
-
-  // LIVE PROFILE
 
   const selectedPlayer = rankedPlayers.find(
     (p) => p.name === selectedName
@@ -257,10 +250,8 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  // ADMIN LOGIN
-
   function loginAdmin() {
-    if (pin === "MPMR2026") {
+    if (pin === ADMIN_PIN) {
       setAdmin(true);
       setPage("admin");
       setPin("");
@@ -269,8 +260,6 @@ export default function Home() {
       setMessage("WRONG ADMIN PASSWORD");
     }
   }
-
-  // ADD OR EDIT PLAYER
 
   async function savePlayer() {
     if (!form.name.trim()) {
@@ -338,8 +327,6 @@ export default function Home() {
     setForm(EMPTY_FORM);
   }
 
-  // EDIT PLAYER
-
   function editPlayer(player) {
     setEditing(player.name);
 
@@ -358,8 +345,6 @@ export default function Home() {
     setPage("admin");
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
-
-  // DELETE PLAYER
 
   async function deletePlayer(name) {
     if (!confirm("DELETE PLAYER " + name + "?")) return;
@@ -387,8 +372,6 @@ export default function Home() {
 
     setMessage("PLAYER DELETED — ALL VISITORS SYNCED");
   }
-
-  // RECORD MATCH
 
   async function recordMatch() {
     if (!matchPlayer) {
@@ -418,8 +401,6 @@ export default function Home() {
 
     setMatchPlayer("");
   }
-
-  // RESET DATA
 
   async function resetData() {
     if (!confirm("RESET ALL PLAYER DATA?")) return;
@@ -458,8 +439,6 @@ export default function Home() {
     setMessage("DEMO DATA RESET — DATABASE SYNCED");
   }
 
-  // PLAYER CARD
-
   function PlayerCard({ player }) {
     const total = Number(player.wins) + Number(player.losses);
 
@@ -496,8 +475,6 @@ export default function Home() {
       </article>
     );
   }
-
-  // RANKING TABLE
 
   function RankingTable({ data }) {
     return (
@@ -963,8 +940,6 @@ export default function Home() {
         }
       `}</style>
 
-      {/* NAVBAR */}
-
       <nav className="navbar">
         <button onClick={() => navigate("home")} className="brand">
           <span>M</span>PMR
@@ -1037,8 +1012,6 @@ export default function Home() {
         }
       `}</style>
 
-      {/* MENU */}
-
       {menuOpen && (
         <section
           className="container"
@@ -1067,8 +1040,6 @@ export default function Home() {
           </div>
         </section>
       )}
-
-      {/* HOME */}
 
       {page === "home" && (
         <>
@@ -1144,8 +1115,6 @@ export default function Home() {
         </>
       )}
 
-      {/* RANK */}
-
       {page === "rank" && (
         <section className="container">
           <PageTitle
@@ -1170,8 +1139,6 @@ export default function Home() {
           </p>
         </section>
       )}
-
-      {/* PLAYER PROFILE */}
 
       {page === "profile" && selectedPlayer && (
         <section className="container">
@@ -1279,8 +1246,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* ADMIN LOGIN */}
-
       {page === "adminLogin" && (
         <section className="container" style={{ maxWidth: 600 }}>
           <PageTitle
@@ -1309,8 +1274,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* ADMIN PANEL */}
-
       {page === "admin" && admin && (
         <section className="container">
           <PageTitle
@@ -1332,8 +1295,6 @@ export default function Home() {
           {message && (
             <p style={{ color: "#65d68a", marginTop: 20 }}>{message}</p>
           )}
-
-          {/* ADD / EDIT PLAYER */}
 
           <div className="admin-box">
             <p className="section-label">PLAYER MANAGEMENT</p>
@@ -1397,8 +1358,6 @@ export default function Home() {
             </div>
           </div>
 
-          {/* RECORD MATCH */}
-
           <div className="admin-box">
             <p className="section-label">MATCH MANAGEMENT</p>
 
@@ -1437,8 +1396,6 @@ export default function Home() {
               </button>
             </div>
           </div>
-
-          {/* MANAGE PLAYERS */}
 
           <div style={{ marginTop: 35 }}>
             <p className="section-label">PLAYER DATABASE</p>
@@ -1494,8 +1451,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* NEWS */}
-
       {page === "news" && (
         <section className="container">
           <PageTitle
@@ -1513,8 +1468,6 @@ export default function Home() {
           ))}
         </section>
       )}
-
-      {/* TOURNAMENT */}
 
       {page === "tournament" && (
         <section className="container">
@@ -1536,8 +1489,6 @@ export default function Home() {
         </section>
       )}
 
-      {/* ADMINS */}
-
       {page === "admins" && (
         <section className="container">
           <PageTitle
@@ -1557,8 +1508,6 @@ export default function Home() {
           </div>
         </section>
       )}
-
-      {/* ABOUT */}
 
       {page === "about" && (
         <section className="container" style={{ textAlign: "center" }}>
@@ -1588,8 +1537,6 @@ export default function Home() {
           <p style={{ color: muted }}>FOUNDERS & DEVELOPERS</p>
         </section>
       )}
-
-      {/* FOOTER */}
 
       <footer
         style={{
