@@ -1,5 +1,11 @@
 
+"use client";
+
+import { useState } from "react";
+
 export default function Home() {
+  const [menuOpen, setMenuOpen] = useState(false);
+
   const players = [
     { rank: 1, name: "OWARI", team: "MONGOLIA", points: 9999 },
     { rank: 2, name: "TAMIR", team: "MONGOLIA", points: 2300 },
@@ -7,25 +13,11 @@ export default function Home() {
     { rank: 4, name: "POHUI", team: "MONGOLIA", points: 1950 },
   ];
 
-  const tournaments = [
-    {
-      title: "MPMR TDM CHAMPIONSHIP",
-      type: "TOURNAMENT TDM",
-      date: "COMING SOON",
-      status: "UPCOMING",
-      description:
-        "Монголын шилдэг TDM тоглогчдыг тодруулах тэмцээн.",
-    },
-  ];
-
-  const news = [
-    {
-      category: "ANNOUNCEMENT",
-      date: "2026",
-      title: "MPMR RANKING SYSTEM",
-      description:
-        "Монголын PUBG Mobile тоглогчдын чансаа, амжилт, ур чадварыг нэг дор харуулах ranking system.",
-    },
+  const categories = [
+    "ALL PLAYERS",
+    "TOURNAMENT TDM",
+    "AMATEUR TDM",
+    "BATTLE ROYALE",
   ];
 
   const linkStyle = {
@@ -55,10 +47,19 @@ export default function Home() {
           gap: 20,
         }}
       >
-        <h2 style={{ margin: 0, letterSpacing: 3 }}>
-          <span style={{ color: "#e63946" }}>M</span>PMR
-        </h2>
+        <a
+          href="#home"
+          style={{
+            textDecoration: "none",
+            color: "white",
+          }}
+        >
+          <h2 style={{ margin: 0, letterSpacing: 3 }}>
+            <span style={{ color: "#e63946" }}>M</span>PMR
+          </h2>
+        </a>
 
+        {/* NAVIGATION */}
         <div
           style={{
             display: "flex",
@@ -66,29 +67,107 @@ export default function Home() {
             flexWrap: "wrap",
           }}
         >
-          <a href="#home" style={linkStyle}>HOME</a>
-          <a href="#rankings" style={linkStyle}>RANKINGS</a>
-          <a href="#tournaments" style={linkStyle}>TOURNAMENTS</a>
-          <a href="#news" style={linkStyle}>NEWS</a>
-          <a href="#about" style={linkStyle}>ABOUT</a>
+          <a href="#home" style={linkStyle}>
+            HOME
+          </a>
+
+          <a href="#rankings" style={linkStyle}>
+            RANKINGS
+          </a>
+
+          <a href="#tournaments" style={linkStyle}>
+            TOURNAMENTS
+          </a>
+
+          <a href="#about" style={linkStyle}>
+            ABOUT
+          </a>
         </div>
 
-        <a
-          href="#rankings"
+        {/* MENU BUTTON */}
+        <button
+          onClick={() => setMenuOpen(!menuOpen)}
           style={{
-            background: "#e63946",
-            padding: "10px 20px",
+            background: menuOpen ? "#e63946" : "#111",
+            border: "1px solid #333",
             color: "white",
-            textDecoration: "none",
-            fontWeight: "bold",
-            fontSize: 13,
+            padding: "10px 16px",
+            fontSize: 20,
+            cursor: "pointer",
           }}
         >
-          VIEW RANKING
-        </a>
+          {menuOpen ? "✕" : "☰"}
+        </button>
       </nav>
 
-      {/* HERO */}
+      {/* DROPDOWN MENU */}
+      {menuOpen && (
+        <section
+          style={{
+            background: "#101010",
+            borderBottom: "1px solid #252525",
+            padding: "35px 8%",
+          }}
+        >
+          <p
+            style={{
+              color: "#e63946",
+              fontSize: 12,
+              letterSpacing: 3,
+            }}
+          >
+            MPMR CATEGORIES
+          </p>
+
+          <div
+            style={{
+              display: "grid",
+              gridTemplateColumns:
+                "repeat(auto-fit, minmax(220px, 1fr))",
+              gap: 15,
+            }}
+          >
+            {categories.map((item) => (
+              <a
+                key={item}
+                href="#rankings"
+                onClick={() => setMenuOpen(false)}
+                style={{
+                  display: "block",
+                  padding: 25,
+                  background: "#080808",
+                  border: "1px solid #252525",
+                  color: "white",
+                  textDecoration: "none",
+                  transition: "0.2s",
+                }}
+              >
+                <p
+                  style={{
+                    color: "#e63946",
+                    fontSize: 12,
+                  }}
+                >
+                  MPMR CATEGORY
+                </p>
+
+                <h3>{item}</h3>
+
+                <p
+                  style={{
+                    color: "#777",
+                    fontSize: 13,
+                  }}
+                >
+                  PLAYER RANKINGS →
+                </p>
+              </a>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* HOME */}
       <section
         id="home"
         style={{
@@ -150,48 +229,26 @@ export default function Home() {
         </a>
       </section>
 
-      {/* CATEGORIES */}
+      {/* RANKINGS */}
       <section
+        id="rankings"
         style={{
-          display: "grid",
-          gridTemplateColumns:
-            "repeat(auto-fit, minmax(220px, 1fr))",
-          gap: 15,
-          padding: "30px 8%",
+          padding: "70px 8%",
         }}
       >
-        {[
-          "ALL PLAYERS",
-          "TOURNAMENT TDM",
-          "AMATEUR TDM",
-          "BATTLE ROYALE",
-        ].map((item) => (
-          <div
-            key={item}
-            style={{
-              background: "#111",
-              border: "1px solid #252525",
-              padding: 25,
-            }}
-          >
-            <p style={{ color: "#e63946", fontSize: 12 }}>
-              MPMR CATEGORY
-            </p>
-            <h3>{item}</h3>
-            <p style={{ color: "#777", fontSize: 13 }}>
-              PLAYER RANKINGS →
-            </p>
-          </div>
-        ))}
-      </section>
-
-      {/* RANKINGS */}
-      <section id="rankings" style={{ padding: "70px 8%" }}>
-        <p style={{ color: "#e63946", letterSpacing: 3, fontSize: 12 }}>
+        <p
+          style={{
+            color: "#e63946",
+            letterSpacing: 3,
+            fontSize: 12,
+          }}
+        >
           MONGOLIA LEADERBOARD
         </p>
 
-        <h2 style={{ fontSize: 35 }}>TOP PLAYERS</h2>
+        <h2 style={{ fontSize: 35 }}>
+          TOP PLAYERS
+        </h2>
 
         <div style={{ overflowX: "auto" }}>
           <table
@@ -202,7 +259,12 @@ export default function Home() {
             }}
           >
             <thead>
-              <tr style={{ color: "#777", textAlign: "left" }}>
+              <tr
+                style={{
+                  color: "#777",
+                  textAlign: "left",
+                }}
+              >
                 <th style={{ padding: 18 }}>RANK</th>
                 <th>PLAYER</th>
                 <th>REGION</th>
@@ -219,15 +281,23 @@ export default function Home() {
                     borderTop: "1px solid #222",
                   }}
                 >
-                  <td style={{ padding: 20, color: "#e63946" }}>
+                  <td
+                    style={{
+                      padding: 20,
+                      color: "#e63946",
+                    }}
+                  >
                     #{player.rank}
                   </td>
+
                   <td style={{ fontWeight: "bold" }}>
                     {player.name}
                   </td>
+
                   <td style={{ color: "#999" }}>
                     {player.team}
                   </td>
+
                   <td style={{ fontWeight: "bold" }}>
                     {player.points}
                   </td>
@@ -237,7 +307,12 @@ export default function Home() {
           </table>
         </div>
 
-        <p style={{ color: "#555", fontSize: 12 }}>
+        <p
+          style={{
+            color: "#555",
+            fontSize: 12,
+          }}
+        >
           DEMO DATA — NOT OFFICIAL PLAYER RESULTS
         </p>
       </section>
@@ -246,13 +321,16 @@ export default function Home() {
       <section
         id="tournaments"
         style={{
-          padding: "70px 8%",
-          background: "#0d0d0d",
-          borderTop: "1px solid #222",
-          borderBottom: "1px solid #222",
+          padding: "60px 8%",
+          background: "#111",
         }}
       >
-        <p style={{ color: "#e63946", letterSpacing: 3, fontSize: 12 }}>
+        <p
+          style={{
+            color: "#e63946",
+            letterSpacing: 3,
+          }}
+        >
           COMPETITIVE SCENE
         </p>
 
@@ -260,144 +338,10 @@ export default function Home() {
           TOURNAMENTS
         </h2>
 
-        <p
-          style={{
-            color: "#888",
-            maxWidth: 600,
-            lineHeight: 1.8,
-          }}
-        >
-          Монголын PUBG Mobile тэмцээнүүдийн зарлал
+        <p style={{ color: "#888" }}>
+          Монголын PUBG Mobile тэмцээнүүдийн чансаа,
+          үр дүн болон тоглогчдын амжилт.
         </p>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: 20,
-            marginTop: 35,
-          }}
-        >
-          {tournaments.map((tournament, index) => (
-            <div
-              key={index}
-              style={{
-                background: "#111",
-                border: "1px solid #292929",
-                padding: 30,
-                borderTop: "3px solid #e63946",
-              }}
-            >
-              <p
-                style={{
-                  color: "#e63946",
-                  fontSize: 12,
-                  letterSpacing: 2,
-                }}
-              >
-                {tournament.type}
-              </p>
-
-              <h3 style={{ fontSize: 22 }}>
-                {tournament.title}
-              </h3>
-
-              <p style={{ color: "#777", fontSize: 13 }}>
-                DATE: {tournament.date}
-              </p>
-
-              <p
-                style={{
-                  color: "#999",
-                  lineHeight: 1.8,
-                  fontSize: 14,
-                }}
-              >
-                {tournament.description}
-              </p>
-
-              <span
-                style={{
-                  display: "inline-block",
-                  marginTop: 15,
-                  padding: "8px 14px",
-                  background: "#201012",
-                  color: "#e63946",
-                  fontSize: 11,
-                  fontWeight: "bold",
-                  letterSpacing: 1,
-                }}
-              >
-                {tournament.status}
-              </span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* NEWS */}
-      <section id="news" style={{ padding: "70px 8%" }}>
-        <p style={{ color: "#e63946", letterSpacing: 3, fontSize: 12 }}>
-          LATEST UPDATES
-        </p>
-
-        <h2 style={{ fontSize: 35 }}>
-          NEWS & ANNOUNCEMENTS
-        </h2>
-
-        <p style={{ color: "#888", lineHeight: 1.8 }}>
-          MPMR-ийн шинэ мэдээ.
-        </p>
-
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns:
-              "repeat(auto-fit, minmax(260px, 1fr))",
-            gap: 20,
-            marginTop: 35,
-          }}
-        >
-          {news.map((item, index) => (
-            <article
-              key={index}
-              style={{
-                background: "#111",
-                border: "1px solid #252525",
-                padding: 30,
-              }}
-            >
-              <p
-                style={{
-                  color: "#e63946",
-                  fontSize: 11,
-                  letterSpacing: 2,
-                }}
-              >
-                {item.category}
-              </p>
-
-              <p style={{ color: "#555", fontSize: 12 }}>
-                {item.date}
-              </p>
-
-              <h3 style={{ fontSize: 21 }}>
-                {item.title}
-              </h3>
-
-              <p
-                style={{
-                  color: "#999",
-                  fontSize: 14,
-                  lineHeight: 1.8,
-                }}
-              >
-                {item.description}
-              </p>
-            </article>
-          ))}
-        </div>
       </section>
 
       {/* ABOUT */}
@@ -406,7 +350,6 @@ export default function Home() {
         style={{
           padding: "70px 8%",
           textAlign: "center",
-          background: "#111",
         }}
       >
         <h2>MPMR</h2>
@@ -416,10 +359,17 @@ export default function Home() {
         </p>
 
         <h3 style={{ letterSpacing: 4 }}>
-          TAMIR <span style={{ color: "#e63946" }}>×</span> OWARI
+          TAMIR
+          <span style={{ color: "#e63946" }}> × </span>
+          OWARI
         </h3>
 
-        <p style={{ color: "#555", fontSize: 12 }}>
+        <p
+          style={{
+            color: "#555",
+            fontSize: 12,
+          }}
+        >
           BUILT FOR THE MONGOLIAN PUBG MOBILE COMMUNITY
         </p>
       </section>
