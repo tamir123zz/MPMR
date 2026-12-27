@@ -267,8 +267,7 @@ export default function Home() {
             lineHeight: 1.8,
           }}
         >
-          Монголын PUBG Mobile тэмцээнүүдийн зар,
-          бүртгэл, үр дүн болон тоглогчдын амжилт.
+          Монголын PUBG Mobile тэмцээнүүдийн зарлал
         </p>
 
         <div
@@ -348,8 +347,7 @@ export default function Home() {
         </h2>
 
         <p style={{ color: "#888", lineHeight: 1.8 }}>
-          MPMR-ийн шинэ мэдээ, тэмцээний зарлал болон
-          ranking system-ийн шинэчлэлтүүд.
+          MPMR-ийн шинэ мэдээ.
         </p>
 
         <div
