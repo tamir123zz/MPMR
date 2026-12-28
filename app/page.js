@@ -1227,7 +1227,7 @@ export default function Home() {
                 <option value="male">{t("ЭРЭГТЭЙ", "MALE")}</option>
                 <option value="female">{t("ЭМЭГТЭЙ", "FEMALE")}</option>
               </select>
-              <textarea className="admin-input full" rows={4} maxLength={500} placeholder={t("PLAYER INFORMATION — өөрийн тухай, амжилтууд", "PLAYER INFORMATION — about you, achievements")} value={apply.bio} onChange={(e) => setApply({ ...apply, bio: e.target.value })} />
+              <textarea className="admin-input full" rows={4} maxLength={500} placeholder={t("ӨӨРИЙН PROFILE ДЭЭР БАЙРШУУЛАХ BIO TEXT", "PLAYER PROFILE BIO TEXT")} value={apply.bio} onChange={(e) => setApply({ ...apply, bio: e.target.value })} />
               <textarea className="admin-input full" rows={3} maxLength={500} placeholder={t("Нэмж асуух зүйл (заавал биш)", "Questions or notes (optional)")} value={apply.note} onChange={(e) => setApply({ ...apply, note: e.target.value })} />
               <label className="secondary-button full">📎 {t("PROFILE ЗУРАГ ХАВСАРГАХ", "ATTACH PHOTO")}
                 <input type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files[0])} />
