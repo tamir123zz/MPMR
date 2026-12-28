@@ -1254,7 +1254,7 @@ export default function Home() {
           </div>
           <p className="section-label">{t("ЮУНЫ ТАЛААР БИЧИХ ВЭ?", "WHAT CAN YOU WRITE ABOUT?")}</p>
           <div className="contact-grid">
-            {[["🏆", t("Тэмцээн", "Tournaments"), t("Тэмцээнд оролцох, бүртгүүлэх", "Join and register")], ["👤", t("Профайл", "Profile"), t("Нэрээ нэмүүлэх, мэдээллээ засуулах", "Add or fix your info")], ["🤝", t("Хамтын ажиллагаа", "Partnership"), t("Ивээн тэтгэх, хамтарч тэмцээн зохиох", "Sponsor or co-host events")]].map(([icon, title, text]) => (
+            {[["🏆", t("Тэмцээн", "Tournaments"), t("Тэмцээнд оролцох, бүртгүүлэх бол INSTAGRAM холбоос дээр дарж Chat бичээрэй", "Join and register")], ["👤", t("Профайл", "Profile"), t("Нэрээ нэмүүлэх, мэдээллээ засуулах бол TIKTOK холбоос дээр дарж Chat бичээрэй", "Add or fix your info")], ["🤝", t("Хамтын ажиллагаа", "Partnership"), t("Ивээн тэтгэх, хамтарч тэмцээн зохиох", "Sponsor or co-host events")]].map(([icon, title, text]) => (
               <div key={title} className="news-card" style={{ marginBottom: 0 }}>
                 <span style={{ fontSize: 30 }}>{icon}</span>
                 <h3>{title}</h3>
