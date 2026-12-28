@@ -893,8 +893,8 @@ export default function Home() {
             </div>
           </section>
           <section className="container">
-            <p className="section-label">{t("ТЭРГҮҮЛЭГЧИД", "LEADERBOARD")}</p>
-            <h2 style={{ fontSize: 32 }}>{t("ШИЛДЭГ 10", "TOP 10 PLAYERS")}</h2>
+            <p className="section-label">{t("LEADERBOARD", "LEADERBOARD")}</p>
+            <h2 style={{ fontSize: 32 }}>{t("TOP 10", "TOP 10 PLAYERS")}</h2>
             <RankingTable data={rankedPlayers.slice(0, 10)} />
             <button onClick={() => navigate("rank")} style={{ ...buttonStyle, marginTop: 20 }}>{t("БҮХ ТОГЛОГЧ →", "VIEW ALL PLAYERS →")}</button>
           </section>
