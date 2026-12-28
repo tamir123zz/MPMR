@@ -912,13 +912,13 @@ export default function Home() {
           <PageTitle label={t("MPMR ЧАНСАА", "MPMR RANKING")} title={t("ТОГЛОГЧДЫН ЧАНСАА", "PLAYER RANKINGS")} text={t("Монголын PUBG Mobile тоглогчдын нэгдсэн чансаа.", "Unified ranking of Mongolian PUBG Mobile players.")} />
           <input style={inputStyle} placeholder={t("ТОГЛОГЧ ХАЙХ...", "SEARCH PLAYER...")} value={search} onChange={(e) => setSearch(e.target.value)} />
           <div style={{ marginTop: 25 }}><RankingTable data={filteredPlayers} /></div>
-          <p style={{ color: "#555", fontSize: 11, marginTop: 25 }}>{t("ЧАНСАА ОНООГООР АВТОМАТААР БОДОГДОНО", "RANK AUTOMATICALLY CALCULATED BY POINTS")}</p>
+          <p style={{ color: "#555", fontSize: 11, marginTop: 25 }}>{t("RANK ОНООГООР АВТОМАТААР БОДОГДОНО", "RANK AUTOMATICALLY CALCULATED BY POINTS")}</p>
         </section>
       )}
 
       {page === "profile" && selectedPlayer && (
         <section className="container">
-          <button onClick={() => navigate("rank")} style={buttonStyle}>{t("← ЧАНСАА РУУ", "← BACK TO RANKING")}</button>
+          <button onClick={() => navigate("rank")} style={buttonStyle}>{t("← RANK РУУ", "← BACK TO RANKING")}</button>
           <div className="profile-hero" style={{ marginTop: 25 }}>
             <p className="section-label">{t("ТОГЛОГЧИЙН ПРОФАЙЛ", "MPMR PLAYER PROFILE")}</p>
             <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
@@ -1178,7 +1178,7 @@ export default function Home() {
           </div>
           <div className="news-card" style={{ marginTop: 20 }}>
             <p className="section-label">{t("ОНООНЫ СИСТЕМ", "POINT SYSTEM")}</p>
-            <p style={{ color: muted, lineHeight: 2 }}>{t("Match ялбал +35, ялагдвал -33 оноо. Чансаа оноогоор автоматаар эрэмбэлэгдэнэ.", "Win a match: +35, lose: -33 points. Ranks are sorted by points automatically.")}</p>
+            <p style={{ color: muted, lineHeight: 2 }}>{t("Match ялбал +35, ялагдвал -33 оноо. RANK оноогоор автоматаар эрэмбэлэгдэнэ.", "Win a match: +35, lose: -33 points. Ranks are sorted by points automatically.")}</p>
             {[["Level 1–4", "100–499 оноо", 100], ["Level 5–8", "500–899 оноо", 500], ["Level 9–10", "900–1099 оноо", 900], ["MPMR PRO", "1100+ оноо", 1100]].map(([label, range, pts]) => (
               <div key={label} style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 14 }}>
                 <LevelBadge points={pts} size={36} />
