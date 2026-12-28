@@ -873,7 +873,7 @@ export default function Home() {
         <section className="container" style={{ paddingTop: 25, paddingBottom: 25 }}>
           <p className="section-label">{t("ЦЭС", "NAVIGATION")}</p>
           <div className="menu-grid">
-            {[[t("НҮҮР", "HOME"), "home"], [t("ЧАНСАА", "RANK"), "rank"], [t("МЭДЭЭ", "NEWS"), "news"], [t("ТЭМЦЭЭН", "TOURNAMENT"), "tournament"], [t("ТУХАЙ", "ABOUT"), "about"], [t("ХОЛБОО БАРИХ", "CONTACT"), "contact"], [t("АДМИН", "ADMIN PANEL"), "adminLogin"]].map(([name, target]) => (
+            {[[t("НҮҮР", "HOME"), "home"], [t("RANK", "RANK"), "rank"], [t("МЭДЭЭ", "NEWS"), "news"], [t("ТЭМЦЭЭН", "TOURNAMENT"), "tournament"], [t("БИДНИЙ ТУХАЙ", "ABOUT"), "about"], [t("ХОЛБОО БАРИХ", "CONTACT"), "contact"], [t("АДМИН", "ADMIN PANEL"), "adminLogin"]].map(([name, target]) => (
               <button key={target} className="menu-button" onClick={() => navigate(target)}>{name} →</button>
             ))}
           </div>
@@ -889,7 +889,7 @@ export default function Home() {
                 {t("NEXT STAGE, ONE NATION", "NEXT STAGE, ONE NATION")}<br /><span style={{ color: red }}>NEXT STEP, ONE RANKING</span>
               </h1>
               <p className="page-description">{t("Монголын PUBG Mobile тоглогчдын ур чадвар, амжилт, чансааг нэг дор.", "Skills, achievements and rankings of Mongolian PUBG Mobile players in one place.")}</p>
-              <button className="red-button" style={{ marginTop: 20 }} onClick={() => navigate("rank")}>{t("ЧАНСАА ҮЗЭХ →", "EXPLORE RANKINGS →")}</button>
+              <button className="red-button" style={{ marginTop: 20 }} onClick={() => navigate("rank")}>{t("RANK ҮЗЭХ →", "EXPLORE RANKINGS →")}</button>
             </div>
           </section>
           <section className="container">
