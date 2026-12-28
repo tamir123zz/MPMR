@@ -1080,9 +1080,9 @@ export default function Home() {
           <div className="news-card">
             <p className="section-label">TOP 3 ХҮРЭЭ</p>
             {[
-              [1, "TOP 1 — АЛТАН ХААН", "Эргэлдсэн алтан туяа, титэм. Монголын №1 тоглогчид олгоно."],
-              [2, "TOP 2 — МӨСӨН МӨНГӨ", "Цэнхэр цагаан анивчсан хүрээ. Чансааны 2-р байрт олгоно."],
-              [3, "TOP 3 — ГАЛТ ХҮРЭЛ", "Улбар шар хүрэл хүрээ. Чансааны 3-р байрт олгоно."],
+              [1, "TOP 1 — MONGOLIAN #1", "Rank дээрх чансааны 1-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
+              [2, "TOP 2 — MONGOLIAN #2", "Rank дээрх чансааны 2-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
+              [3, "TOP 3 — MONGOLIAN #3", "Rank дээрх чансааны 3-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
             ].map(([rank, title, text]) => (
               <div key={rank} style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 24 }}>
                 <LevelBadge points={GOLD_POINTS} rank={rank} size={44} />
