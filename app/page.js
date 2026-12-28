@@ -79,8 +79,8 @@ const EMPTY_FORM = {
   gameId: "",
   bio: "",
   photo: "",
-  role: "",
-  device: "",
+  gender: "male",
+  history: [],
   tiktok: "",
 };
 
@@ -113,6 +113,8 @@ export default function Home() {
   const [items, setItems] = useState([]);
   const [tourForm, setTourForm] = useState({ name: "", date: "", players: "", mode: "", status: "UPCOMING" });
   const [teamForm, setTeamForm] = useState({ name: "", role: "" });
+
+  const [adminSearch, setAdminSearch] = useState("");
 
   const red = "#e63946";
   const muted = "#969696";
@@ -491,7 +493,7 @@ export default function Home() {
       name: player.name, team: player.team || "MONGOLIA", country: player.country || "MONGOLIA",
       points: player.points, wins: player.wins, losses: player.losses,
       tournaments: player.tournaments || 0, gameId: player.gameId || "", bio: player.bio || "",
-      photo: player.photo || "", role: player.role || "", device: player.device || "", tiktok: player.tiktok || "",
+      photo: player.photo || "", gender: player.gender || "male", history: player.history || [], tiktok: player.tiktok || "",
     });
     setAdminTab("players");
     setPage("admin");
@@ -534,6 +536,8 @@ export default function Home() {
     setMessage("DEMO DATA RESET — DATABASE SYNCED");
   }
 
+  const nameClass = (p) => "glow " + (p.gender === "female" ? "female" : "male") + (p.rank <= 10 ? " flame" : "");
+
   const winRate = (p) => ((Number(p.wins) / Math.max(1, Number(p.wins) + Number(p.losses))) * 100).toFixed(1);
 
   function PlayerCard({ player }) {
@@ -542,7 +546,7 @@ export default function Home() {
         <div className="player-rank">#{player.rank}<div><Trend player={player} /></div></div>
         <LevelBadge points={player.points} />
         <div className="player-info">
-          <button className={player.rank <= 10 ? "player-name top10" : "player-name"} onClick={() => openPlayer(player)}>{player.name} <span>↗</span></button>
+          <button className={"player-name " + nameClass(player)} onClick={() => openPlayer(player)}>{player.name} <span>↗</span></button>
           <p className="player-team">{player.team}</p>
           <div className="player-mini-stats">
             <span>W {player.wins}</span><span>L {player.losses}</span><span>{winRate(player)}% WR</span>
@@ -571,7 +575,7 @@ export default function Home() {
                   <tr key={player.name} className="ranking-row">
                     <td style={{ padding: 20, color: red, fontWeight: "bold" }}>#{player.rank}<Trend player={player} /></td>
                     <td style={{ padding: 12 }}>
-                      <button onClick={() => openPlayer(player)} className={player.rank <= 10 ? "table-player-name top10" : "table-player-name"}>{player.name} →</button>
+                      <button onClick={() => openPlayer(player)} className={"table-player-name " + nameClass(player)}>{player.name} →</button>
                     </td>
                     <td><LevelBadge points={player.points} /></td>
                     <td style={{ color: muted }}>{player.team}</td>
@@ -671,7 +675,7 @@ export default function Home() {
         .news-card, .tournament-card { background: #111; border: 1px solid #292929; padding: 24px; border-radius: 9px; margin-bottom: 15px; }
         .table-player-name { background: none; border: none; color: white; font-weight: bold; cursor: pointer; font-size: 15px; }
         .sync-pill { font-size: 9px; letter-spacing: 1px; color: #65d68a; border: 1px solid #234b32; background: #0d1b12; padding: 7px 9px; border-radius: 99px; }
-        .mpmr.light { filter: invert(1) hue-rotate(180deg); }
+        .mpmr.light { filter: invert(1) hue-rotate(180deg) brightness(0.87) saturate(1.3); }
         .mpmr.light img, .mpmr.light .badge.gold { filter: invert(1) hue-rotate(180deg) !important; }
         .badge.gold { animation: glow 1.8s ease-in-out infinite; }
         @keyframes glow { 50% { filter: drop-shadow(0 0 11px #ffc93c); } }
@@ -680,7 +684,14 @@ export default function Home() {
         .avatar { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; background: #1c1c1c; border: 3px solid #e63946; box-shadow: 0 0 18px #e6394688; }
         .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
         .admin-area[data-active="players"] [data-tab]:not([data-tab="players"]), .admin-area[data-active="match"] [data-tab]:not([data-tab="match"]), .admin-area[data-active="news"] [data-tab]:not([data-tab="news"]), .admin-area[data-active="tour"] [data-tab]:not([data-tab="tour"]), .admin-area[data-active="team"] [data-tab]:not([data-tab="team"]) { display: none; }
-        .top10 { text-shadow: 0 0 6px #ff2b3d, 0 0 14px #e63946, 0 0 24px #e6394699; }
+        .glow { --c: #ff2b3d; --f: #ff8a00; text-shadow: 0 0 6px var(--c), 0 0 14px var(--c); }
+        .glow.female { --c: #ff4fc3; --f: #ff9ad8; }
+        .glow.flame { animation: flame 0.9s ease-in-out infinite alternate; }
+        @keyframes flame {
+          from { text-shadow: 0 0 5px var(--c), 0 -3px 6px #ffd93b, 2px -7px 10px var(--f), -2px -12px 15px var(--c); }
+          to { text-shadow: 0 0 9px var(--c), 1px -5px 8px #ffd93b, -2px -11px 14px var(--f), 2px -18px 22px var(--c); }
+        }
+        @media (prefers-reduced-motion: reduce) { .glow.flame { animation: none; } }
         .mpmr > section { animation: fadeUp 0.45s ease both; }
         @keyframes fadeUp { from { opacity: 0; translate: 0 14px; } }
         @media (prefers-reduced-motion: reduce) { .mpmr > section, .badge.gold { animation: none; } }
@@ -786,17 +797,13 @@ export default function Home() {
             <p className="section-label">MPMR PLAYER PROFILE</p>
             <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
               {selectedPlayer.photo ? <img src={selectedPlayer.photo} alt={selectedPlayer.name} className="avatar big" /> : <div className="avatar big">{selectedPlayer.name[0].toUpperCase()}</div>}
-              <h1 className={selectedPlayer.rank <= 10 ? "profile-name top10" : "profile-name"}>{selectedPlayer.name}</h1>
+              <h1 className={"profile-name " + nameClass(selectedPlayer)}>{selectedPlayer.name}</h1>
               <LevelBadge points={selectedPlayer.points} size={52} />
             </div>
             <p style={{ color: muted }}>{selectedPlayer.country} · {selectedPlayer.team}</p>
             {selectedPlayer.rank <= 3 && <p style={{ color: "#ffc93c", fontWeight: 900 }}>★ TOP {selectedPlayer.rank} PLAYER</p>}
             <h2 style={{ color: red, fontSize: 38 }}>{Number(selectedPlayer.points).toLocaleString()} PTS</h2>
             <p style={{ color: muted }}>CURRENT RANK #{selectedPlayer.rank}<Trend player={selectedPlayer} /></p>
-            <p style={{ color: muted, fontSize: 12 }}>
-              {Number(selectedPlayer.points) >= GOLD_POINTS ? "MPMR PRO" : "ДАРААГИЙН RANK ХҮРТЭЛ " + ((getLevel(selectedPlayer.points) + 1) * LEVEL_STEP - Number(selectedPlayer.points)) + " ОНОО"}
-            </p>
-            <div className="bar"><i style={{ width: (Number(selectedPlayer.points) >= GOLD_POINTS ? 100 : Math.max(0, Number(selectedPlayer.points) - getLevel(selectedPlayer.points) * LEVEL_STEP)) + "%" }} /></div>
             <p style={{ color: muted, fontSize: 12 }}>WIN RATE {winRate(selectedPlayer)}%</p>
             <div className="bar"><i style={{ width: winRate(selectedPlayer) + "%" }} /></div>
             {selectedPlayer.bio && <p style={{ color: "#ddd", lineHeight: 1.7 }}>{selectedPlayer.bio}</p>}
@@ -823,8 +830,6 @@ export default function Home() {
                 [Number(selectedPlayer.tournaments) >= 10, "🏆 10+ ТЭМЦЭЭН"],
               ].filter(([ok]) => ok).map(([, label]) => <span key={label} className="chip">{label}</span>)}
             </div>
-            {selectedPlayer.role && <p style={{ color: muted }}>ROLE: {selectedPlayer.role}</p>}
-            {selectedPlayer.device && <p style={{ color: muted }}>ТӨХӨӨРӨМЖ: {selectedPlayer.device}</p>}
             {selectedPlayer.tiktok && <p><a style={{ color: red }} href={"https://www.tiktok.com/@" + encodeURIComponent(selectedPlayer.tiktok.replace("@", ""))} target="_blank" rel="noopener noreferrer">TIKTOK ↗</a></p>}
             {selectedPlayer.rank > 1 && <p style={{ color: muted }}>#{selectedPlayer.rank - 1} {rankedPlayers[selectedPlayer.rank - 2].name}-ийг гүйцэхэд {Number(rankedPlayers[selectedPlayer.rank - 2].points) - Number(selectedPlayer.points)} оноо дутуу</p>}
           </div>
@@ -863,12 +868,32 @@ export default function Home() {
             <p className="section-label">PLAYER MANAGEMENT</p>
             <h2>{editing ? "EDIT PLAYER PROFILE" : "ADD NEW PLAYER"}</h2>
             <div className="admin-form">
-              {[["PLAYER NAME", "name", "text"], ["TEAM", "team", "text"], ["COUNTRY", "country", "text"], ["PUBG GAME ID", "gameId", "text"], ["RANKING POINTS", "points", "number"], ["WINS", "wins", "number"], ["LOSSES", "losses", "number"], ["TOURNAMENTS", "tournaments", "number"], ["ROLE (Sniper, Assaulter...)", "role", "text"], ["УТАС / ТӨХӨӨРӨМЖ", "device", "text"], ["TIKTOK USERNAME", "tiktok", "text"]].map(([label, key, type]) => (
+              {[["PLAYER NAME", "name", "text"], ["TEAM", "team", "text"], ["COUNTRY", "country", "text"], ["PUBG GAME ID", "gameId", "text"], ["RANKING POINTS", "points", "number"], ["WINS", "wins", "number"], ["LOSSES", "losses", "number"], ["TOURNAMENTS", "tournaments", "number"], ["TIKTOK USERNAME", "tiktok", "text"]].map(([label, key, type]) => (
                 <div key={key}>
                   <label className="admin-label">{label}</label>
                   <input className="admin-input" type={type} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
                 </div>
               ))}
+              <div className="full">
+                <label className="admin-label">ХҮЙС</label>
+                <select className="admin-input" value={form.gender} onChange={(e) => setForm({ ...form, gender: e.target.value })}>
+                  <option value="male">ЭРЭГТЭЙ</option>
+                  <option value="female">ЭМЭГТЭЙ</option>
+                </select>
+              </div>
+              <div className="full">
+                <label className="admin-label">СҮҮЛИЙН ТОГЛОЛТУУД (W/L дээр дарвал солигдоно)</label>
+                <div className="tabs" style={{ marginTop: 0 }}>
+                  {form.history.map((r, i) => (
+                    <button key={i} className="secondary-button" style={{ background: r === "W" ? "#1d7a43" : "#8f1f29" }} onClick={() => setForm({ ...form, history: form.history.map((x, j) => (j === i ? (x === "W" ? "L" : "W") : x)) })}>{r}</button>
+                  ))}
+                </div>
+                <div className="tabs">
+                  <button className="secondary-button" onClick={() => setForm({ ...form, history: [...form.history, "W"].slice(-10) })}>+ W</button>
+                  <button className="secondary-button" onClick={() => setForm({ ...form, history: [...form.history, "L"].slice(-10) })}>+ L</button>
+                  <button className="secondary-button" onClick={() => setForm({ ...form, history: form.history.slice(0, -1) })}>СҮҮЛИЙНХИЙГ УСТГАХ</button>
+                </div>
+              </div>
               <div className="full">
                 <label className="admin-label">ПРОФАЙЛ ЗУРАГ</label>
                 <input className="admin-input" type="file" accept="image/*" onChange={(e) => { uploadPhoto(e.target.files[0]); e.target.value = ""; }} />
@@ -929,7 +954,8 @@ export default function Home() {
           <div data-tab="players" style={{ marginTop: 35 }}>
             <p className="section-label">PLAYER DATABASE</p>
             <h2>MANAGE PLAYERS ({players.length})</h2>
-            {rankedPlayers.map((p) => (
+            <input className="admin-input" placeholder="🔍 ТОГЛОГЧ ХАЙХ..." value={adminSearch} onChange={(e) => setAdminSearch(e.target.value)} />
+            {rankedPlayers.filter((p) => p.name.toLowerCase().includes(adminSearch.trim().toLowerCase())).map((p) => (
               <div className="admin-player" key={p.name}>
                 <div>
                   <h3 style={{ margin: 0 }}><span style={{ color: red }}>#{p.rank}</span> {p.name}</h3>
@@ -1021,15 +1047,29 @@ export default function Home() {
       )}
 
       {page === "about" && (
-        <section className="container" style={{ textAlign: "center" }}>
-          <p className="section-label">ABOUT THE PROJECT</p>
-          <h1 style={{ fontSize: 60 }}>MPMR</h1>
-          <h2>Mongolian PUBG Mobile Ranking</h2>
-          <p style={{ color: muted, maxWidth: 650, margin: "30px auto", lineHeight: 2 }}>
-            MPMR нь Монголын PUBG Mobile тоглогчдын ур чадвар, тэмцээний амжилт, оноо болон чансааг нэгдсэн байдлаар харуулах зорилготой ranking платформ юм.
-          </p>
-          <h2 style={{ letterSpacing: 5 }}>TAMIR <span style={{ color: red }}>×</span> OWARI</h2>
-          <p style={{ color: muted }}>FOUNDERS & DEVELOPERS</p>
+        <section className="container">
+          <PageTitle label="ABOUT THE PROJECT" title="MPMR гэж юу вэ?" text="Монголын PUBG Mobile тоглогчдын ур чадвар, тэмцээний амжилт, оноо болон чансааг нэг дор харуулах ranking платформ." />
+          <div className="profile-stats">
+            <StatCard title="ТОГЛОГЧ" value={players.length} />
+            <StatCard title="БҮРТГЭСЭН ЯЛАЛТ" value={players.reduce((sum, p) => sum + Number(p.wins), 0)} />
+            <StatCard title="ТЭМЦЭЭН" value={tours.length} />
+          </div>
+          <div className="news-card" style={{ marginTop: 20 }}>
+            <p className="section-label">ОНООНЫ СИСТЕМ</p>
+            <p style={{ color: muted, lineHeight: 2 }}>Match ялбал +25, ялагдвал -10 оноо. Чансаа оноогоор автоматаар эрэмбэлэгдэнэ.</p>
+            {[["Level 1–4", "100–499 оноо", 100], ["Level 5–8", "500–899 оноо", 500], ["Level 9–10", "900–1099 оноо", 900], ["MPMR PRO", "1100+ оноо", 1100]].map(([label, range, pts]) => (
+              <div key={label} style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 14 }}>
+                <LevelBadge points={pts} size={36} />
+                <b>{label}</b>
+                <span style={{ color: muted }}>{range}</span>
+              </div>
+            ))}
+          </div>
+          <div className="news-card" style={{ textAlign: "center" }}>
+            <p className="section-label">FOUNDERS & DEVELOPERS</p>
+            <h2 style={{ letterSpacing: 5 }}>TAMIR <span style={{ color: red }}>×</span> OWARI</h2>
+            <button className="red-button" onClick={() => navigate("contact")}>ХОЛБОО БАРИХ →</button>
+          </div>
         </section>
       )}
 
