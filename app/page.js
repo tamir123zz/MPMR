@@ -126,6 +126,99 @@ export default function Home() {
 
   const [adminSearch, setAdminSearch] = useState("");
 
+  // Хэл: MN / EN
+  const [lang, setLang] = useState("mn");
+  const t = (mn, en) => (lang === "en" ? en : mn);
+  useEffect(() => {
+    try { setLang(localStorage.getItem("mpmr-lang") || "mn"); } catch {}
+  }, []);
+  function toggleLang() {
+    const next = lang === "mn" ? "en" : "mn";
+    setLang(next);
+    try { localStorage.setItem("mpmr-lang", next); } catch {}
+  }
+
+  // Шинэ тоглогчийн хүсэлт
+  const EMPTY_APPLY = { name: "", team: "", country: "MONGOLIA", gameId: "", tiktok: "", gender: "male", photo: "", note: "" };
+  const [apply, setApply] = useState(EMPTY_APPLY);
+  const [sending, setSending] = useState(false);
+  const [requests, setRequests] = useState([]);
+
+  async function pickPhoto(file) {
+    if (!file) return;
+    try {
+      const img = await createImageBitmap(file);
+      const scale = Math.min(1, 400 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.round(img.width * scale);
+      canvas.height = Math.round(img.height * scale);
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      const photo = canvas.toDataURL("image/jpeg", 0.8);
+      setApply((a) => ({ ...a, photo }));
+    } catch {
+      alert(t("Энэ зургийг уншиж чадсангүй", "Could not read this image"));
+    }
+  }
+
+  async function sendApply() {
+    if (!supabase) return;
+    if (!apply.name.trim() || !apply.gameId.trim()) return alert(t("Нэр болон PUBG ID-гаа бичнэ үү", "Enter your name and PUBG ID"));
+    setSending(true);
+    const { error } = await supabase.from("mpmr_requests").insert({ data: apply });
+    setSending(false);
+    if (error) return alert(error.message);
+    setApply(EMPTY_APPLY);
+    alert(t("Хүсэлт илгээгдлээ! Админ шалгаад профайл үүсгэнэ.", "Request sent! An admin will review it."));
+  }
+
+  const fetchRequests = useCallback(async () => {
+    if (!supabase) return;
+    const { data, error } = await supabase.from("mpmr_requests").select("*").order("id");
+    if (!error) setRequests(data);
+  }, []);
+
+  useEffect(() => {
+    if (!admin) return;
+    fetchRequests();
+    const interval = setInterval(fetchRequests, 20000);
+    return () => clearInterval(interval);
+  }, [admin, fetchRequests]);
+
+  async function removeRequest(id) {
+    const { error } = await supabase.from("mpmr_requests").delete().eq("id", id);
+    if (error) return alert(error.message);
+    fetchRequests();
+  }
+
+  async function approveRequest(req) {
+    const d = req.data;
+    const text = (v) => String(v || "").trim().slice(0, 40);
+    const name = text(d.name);
+    const norm = (n) => String(n).toLowerCase().replace(/\s+/g, "");
+    if (!name || players.some((p) => norm(p.name) === norm(name))) return alert("Нэр хоосон эсвэл аль хэдийн бүртгэгдсэн: " + name);
+    setSending(true);
+    try {
+      let photo = "";
+      if (String(d.photo).startsWith("data:image/jpeg;base64,")) {
+        const blob = await (await fetch(d.photo)).blob();
+        const path = "player-" + Date.now() + ".jpg";
+        const { error } = await supabase.storage.from("mpmr-news").upload(path, blob, { contentType: "image/jpeg" });
+        if (error) throw error;
+        photo = supabase.storage.from("mpmr-news").getPublicUrl(path).data.publicUrl;
+      }
+      // Зөвхөн эдгээр талбарыг авна (оноог хэрэглэгч өөрөө тавьж чадахгүй)
+      const player = { ...EMPTY_FORM, name, team: text(d.team) || "MONGOLIA", country: text(d.country) || "MONGOLIA", gameId: text(d.gameId), tiktok: text(d.tiktok), gender: d.gender === "female" ? "female" : "male", photo };
+      if (await persistPlayers([...players, player])) {
+        await removeRequest(req.id);
+        setMessage(name + " профайл үүслээ");
+      }
+    } catch (e) {
+      alert("Алдаа: " + e.message);
+    } finally {
+      setSending(false);
+    }
+  }
+
   const red = "#e63946";
   const muted = "#969696";
   const border = "1px solid #292929";
@@ -555,7 +648,7 @@ export default function Home() {
           </div>
         </div>
         <div className="player-points">
-          <strong>{Number(player.points).toLocaleString()}</strong><span>POINTS</span>
+          <strong>{Number(player.points).toLocaleString()}</strong><span>{t("ОНОО", "POINTS")}</span>
         </div>
       </article>
     );
@@ -569,7 +662,7 @@ export default function Home() {
             <table style={{ width: "100%", minWidth: 470, borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ color: muted, textAlign: "left" }}>
-                  <th style={{ padding: 18 }}>RANK</th><th>PLAYER</th><th>LEVEL</th><th>TEAM</th><th>POINTS</th>
+                  <th style={{ padding: 18 }}>{t("ЧАНСАА", "RANK")}</th><th>{t("ТОГЛОГЧ", "PLAYER")}</th><th>{t("LEVEL", "LEVEL")}</th><th>{t("БАГ", "TEAM")}</th><th>{t("ОНОО", "POINTS")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -611,7 +704,7 @@ export default function Home() {
 
   const newsList = (items) =>
     items.length === 0 ? (
-      <p style={{ color: muted }}>Одоогоор мэдээ алга.</p>
+      <p style={{ color: muted }}>{t("Одоогоор мэдээ алга.", "No news yet.")}</p>
     ) : (
       items.map((item) => (
         <article className="news-card" key={item.id}>
@@ -762,6 +855,7 @@ export default function Home() {
         <button onClick={() => navigate("home")} className="brand"><span>M</span>PMR</button>
         <div className="nav-right">
           <span className="sync-pill">{syncStatus}</span>
+          <button onClick={toggleLang} className="menu-toggle" style={{ fontSize: 13, fontWeight: 900 }} aria-label="Language">{lang === "mn" ? "EN" : "MN"}</button>
           <button onClick={() => setMenuOpen(!menuOpen)} className="menu-toggle">{menuOpen ? "✕" : "☰"}</button>
         </div>
       </nav>
@@ -777,9 +871,9 @@ export default function Home() {
 
       {menuOpen && (
         <section className="container" style={{ paddingTop: 25, paddingBottom: 25 }}>
-          <p className="section-label">NAVIGATION</p>
+          <p className="section-label">{t("ЦЭС", "NAVIGATION")}</p>
           <div className="menu-grid">
-            {[["HOME", "home"], ["RANK", "rank"], ["NEWS", "news"], ["TOURNAMENT", "tournament"], ["ABOUT", "about"], ["CONTACT", "contact"], ["ADMIN PANEL", "adminLogin"]].map(([name, target]) => (
+            {[[t("НҮҮР", "HOME"), "home"], [t("ЧАНСАА", "RANK"), "rank"], [t("МЭДЭЭ", "NEWS"), "news"], [t("ТЭМЦЭЭН", "TOURNAMENT"), "tournament"], [t("ТУХАЙ", "ABOUT"), "about"], [t("ХОЛБОО БАРИХ", "CONTACT"), "contact"], [t("АДМИН", "ADMIN PANEL"), "adminLogin"]].map(([name, target]) => (
               <button key={target} className="menu-button" onClick={() => navigate(target)}>{name} →</button>
             ))}
           </div>
@@ -792,41 +886,41 @@ export default function Home() {
             <div className="container" style={{ paddingTop: 80, paddingBottom: 80 }}>
               <p className="section-label">MONGOLIAN PUBG MOBILE</p>
               <h1 style={{ fontSize: "clamp(30px,6vw,66px)", lineHeight: 1.08, letterSpacing: -2 }}>
-                NEXT STAGE, ONE NATION<br /><span style={{ color: red }}>NEXT STEP, ONE RANKING</span>
+                {t("NEXT STAGE, ONE NATION", "NEXT STAGE, ONE NATION")}<br /><span style={{ color: red }}>NEXT STEP, ONE RANKING</span>
               </h1>
-              <p className="page-description">Монголын PUBG Mobile тоглогчдын ур чадвар, амжилт, чансааг нэг дор.</p>
-              <button className="red-button" style={{ marginTop: 20 }} onClick={() => navigate("rank")}>EXPLORE RANKINGS →</button>
+              <p className="page-description">{t("Монголын PUBG Mobile тоглогчдын ур чадвар, амжилт, чансааг нэг дор.", "Skills, achievements and rankings of Mongolian PUBG Mobile players in one place.")}</p>
+              <button className="red-button" style={{ marginTop: 20 }} onClick={() => navigate("rank")}>{t("ЧАНСАА ҮЗЭХ →", "EXPLORE RANKINGS →")}</button>
             </div>
           </section>
           <section className="container">
-            <p className="section-label">LEADERBOARD</p>
-            <h2 style={{ fontSize: 32 }}>TOP 10 PLAYERS</h2>
+            <p className="section-label">{t("ТЭРГҮҮЛЭГЧИД", "LEADERBOARD")}</p>
+            <h2 style={{ fontSize: 32 }}>{t("ШИЛДЭГ 10", "TOP 10 PLAYERS")}</h2>
             <RankingTable data={rankedPlayers.slice(0, 10)} />
-            <button onClick={() => navigate("rank")} style={{ ...buttonStyle, marginTop: 20 }}>VIEW ALL PLAYERS →</button>
+            <button onClick={() => navigate("rank")} style={{ ...buttonStyle, marginTop: 20 }}>{t("БҮХ ТОГЛОГЧ →", "VIEW ALL PLAYERS →")}</button>
           </section>
           <section className="container" style={{ background: "#101010" }}>
-            <p className="section-label">LATEST UPDATES</p>
-            <h2 style={{ fontSize: 32 }}>NEWS</h2>
+            <p className="section-label">{t("СҮҮЛИЙН МЭДЭЭЛЭЛ", "LATEST UPDATES")}</p>
+            <h2 style={{ fontSize: 32 }}>{t("МЭДЭЭ", "NEWS")}</h2>
             {newsList(news.slice(0, 2))}
-            <button onClick={() => navigate("news")} style={buttonStyle}>ALL NEWS →</button>
+            <button onClick={() => navigate("news")} style={buttonStyle}>{t("БҮХ МЭДЭЭ →", "ALL NEWS →")}</button>
           </section>
         </>
       )}
 
       {page === "rank" && (
         <section className="container">
-          <PageTitle label="MPMR RANKING" title="PLAYER RANKINGS" text="Монголын PUBG Mobile тоглогчдын нэгдсэн чансаа." />
-          <input style={inputStyle} placeholder="SEARCH PLAYER..." value={search} onChange={(e) => setSearch(e.target.value)} />
+          <PageTitle label={t("MPMR ЧАНСАА", "MPMR RANKING")} title={t("ТОГЛОГЧДЫН ЧАНСАА", "PLAYER RANKINGS")} text={t("Монголын PUBG Mobile тоглогчдын нэгдсэн чансаа.", "Unified ranking of Mongolian PUBG Mobile players.")} />
+          <input style={inputStyle} placeholder={t("ТОГЛОГЧ ХАЙХ...", "SEARCH PLAYER...")} value={search} onChange={(e) => setSearch(e.target.value)} />
           <div style={{ marginTop: 25 }}><RankingTable data={filteredPlayers} /></div>
-          <p style={{ color: "#555", fontSize: 11, marginTop: 25 }}>RANK AUTOMATICALLY CALCULATED BY POINTS</p>
+          <p style={{ color: "#555", fontSize: 11, marginTop: 25 }}>{t("ЧАНСАА ОНООГООР АВТОМАТААР БОДОГДОНО", "RANK AUTOMATICALLY CALCULATED BY POINTS")}</p>
         </section>
       )}
 
       {page === "profile" && selectedPlayer && (
         <section className="container">
-          <button onClick={() => navigate("rank")} style={buttonStyle}>← BACK TO RANKING</button>
+          <button onClick={() => navigate("rank")} style={buttonStyle}>{t("← ЧАНСАА РУУ", "← BACK TO RANKING")}</button>
           <div className="profile-hero" style={{ marginTop: 25 }}>
-            <p className="section-label">MPMR PLAYER PROFILE</p>
+            <p className="section-label">{t("ТОГЛОГЧИЙН ПРОФАЙЛ", "MPMR PLAYER PROFILE")}</p>
             <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
               {selectedPlayer.photo ? <img src={selectedPlayer.photo} alt={selectedPlayer.name} className="avatar big" /> : <div className="avatar big">{selectedPlayer.name[0].toUpperCase()}</div>}
               <h1 className={"profile-name " + nameClass(selectedPlayer)}>{selectedPlayer.name}</h1>
@@ -838,24 +932,24 @@ export default function Home() {
             <p style={{ color: muted }}>{selectedPlayer.country} · {selectedPlayer.team}</p>
             {selectedPlayer.rank <= 3 && <p style={{ color: "#ffc93c", fontWeight: 900 }}>★ TOP {selectedPlayer.rank} PLAYER</p>}
             <h2 style={{ color: red, fontSize: 38 }}>{Number(selectedPlayer.points).toLocaleString()} PTS</h2>
-            <p style={{ color: muted }}>CURRENT RANK #{selectedPlayer.rank}<Trend player={selectedPlayer} /></p>
-            <p style={{ color: muted, fontSize: 12 }}>WIN RATE {winRate(selectedPlayer)}%</p>
+            <p style={{ color: muted }}>{t("ОДООГИЙН БАЙР #", "CURRENT RANK #")}{selectedPlayer.rank}<Trend player={selectedPlayer} /></p>
+            <p style={{ color: muted, fontSize: 12 }}>{t("ЯЛАЛТЫН ХУВЬ ", "WIN RATE ")}{winRate(selectedPlayer)}%</p>
             <div className="bar"><i style={{ width: winRate(selectedPlayer) + "%" }} /></div>
             {selectedPlayer.bio && <p style={{ color: "#ddd", lineHeight: 1.7 }}>{selectedPlayer.bio}</p>}
             {selectedPlayer.gameId && <p style={{ color: muted }}>PUBG ID: {selectedPlayer.gameId} <button className="secondary-button" onClick={() => navigator.clipboard.writeText(selectedPlayer.gameId).then(() => alert("ID ХУУЛАГДЛАА"))}>COPY</button></p>}
-            <button className="red-button" style={{ marginTop: 15, marginRight: 10 }} onClick={() => sharePlayer(selectedPlayer.name)}>SHARE ↗</button>
+            <button className="red-button" style={{ marginTop: 15, marginRight: 10 }} onClick={() => sharePlayer(selectedPlayer.name)}>{t("ХУВААЛЦАХ ↗", "SHARE ↗")}</button>
             {admin && <button className="red-button" style={{ marginTop: 15 }} onClick={() => editPlayer(selectedPlayer)}>EDIT PLAYER PROFILE</button>}
           </div>
           <div className="news-card" style={{ marginTop: 20 }}>
-            <p className="section-label">СҮҮЛИЙН ТОГЛОЛТУУД</p>
+            <p className="section-label">{t("СҮҮЛИЙН ТОГЛОЛТУУД", "RECENT MATCHES")}</p>
             {selectedPlayer.history?.length ? (
               <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
                 {selectedPlayer.history.map((r, i) => (
                   <b key={i} style={{ width: 32, height: 32, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", background: r === "W" ? "#1d7a43" : "#8f1f29" }}>{r}</b>
                 ))}
               </div>
-            ) : <p style={{ color: muted }}>Тоглолт бүртгэгдээгүй байна.</p>}
-            <p className="section-label" style={{ marginTop: 24 }}>АМЖИЛТУУД</p>
+            ) : <p style={{ color: muted }}>{t("Тоглолт бүртгэгдээгүй байна.", "No matches recorded.")}</p>}
+            <p className="section-label" style={{ marginTop: 24 }}>{t("АМЖИЛТУУД", "ACHIEVEMENTS")}</p>
             <div className="tabs" style={{ marginTop: 0 }}>
               {[
                 [selectedPlayer.rank === 1, "👑 МОНГОЛИЙН #1"],
@@ -869,11 +963,11 @@ export default function Home() {
             {selectedPlayer.rank > 1 && <p style={{ color: muted }}>#{selectedPlayer.rank - 1} {rankedPlayers[selectedPlayer.rank - 2].name}-ийг гүйцэхэд {Number(rankedPlayers[selectedPlayer.rank - 2].points) - Number(selectedPlayer.points)} оноо дутуу</p>}
           </div>
           <div className="profile-stats">
-            <StatCard title="TOTAL WINS" value={selectedPlayer.wins} />
-            <StatCard title="TOTAL LOSSES" value={selectedPlayer.losses} />
-            <StatCard title="MATCHES" value={Number(selectedPlayer.wins) + Number(selectedPlayer.losses)} />
-            <StatCard title="WIN RATE" value={winRate(selectedPlayer) + "%"} />
-            <StatCard title="TOURNAMENTS" value={selectedPlayer.tournaments || 0} />
+            <StatCard title={t("НИЙТ ЯЛАЛТ", "TOTAL WINS")} value={selectedPlayer.wins} />
+            <StatCard title={t("НИЙТ ЯЛАГДАЛ", "TOTAL LOSSES")} value={selectedPlayer.losses} />
+            <StatCard title={t("ТОГЛОЛТ", "MATCHES")} value={Number(selectedPlayer.wins) + Number(selectedPlayer.losses)} />
+            <StatCard title={t("ЯЛАЛТЫН ХУВЬ", "WIN RATE")} value={winRate(selectedPlayer) + "%"} />
+            <StatCard title={t("ТЭМЦЭЭНҮҮД", "TOURNAMENTS")} value={selectedPlayer.tournaments || 0} />
             <StatCard title="W / L RATIO" value={(Number(selectedPlayer.wins) / Math.max(1, Number(selectedPlayer.losses))).toFixed(2)} />
           </div>
         </section>
@@ -894,7 +988,7 @@ export default function Home() {
           <button onClick={() => { setAdmin(false); navigate("home"); }} style={buttonStyle}>LOG OUT</button>
           {message && <p style={{ color: "#65d68a", marginTop: 20 }}>{message}</p>}
           <div className="tabs">
-            {[["players", "👤 ТОГЛОГЧ"], ["match", "⚔️ MATCH"], ["news", "📰 МЭДЭЭ"], ["tour", "🏆 ТЭМЦЭЭН"]].map(([key, label]) => (
+            {[["players", "👤 ТОГЛОГЧ"], ["match", "⚔️ MATCH"], ["news", "📰 МЭДЭЭ"], ["tour", "🏆 ТЭМЦЭЭН"], ["apply", "📥 ХҮСЭЛТ (" + requests.length + ")"]].map(([key, label]) => (
               <button key={key} className={adminTab === key ? "red-button" : "secondary-button"} onClick={() => setAdminTab(key)}>{label}</button>
             ))}
           </div>
@@ -1031,28 +1125,45 @@ export default function Home() {
               </div>
             ))}
           </div>
+<div className="admin-box" data-tab="apply">
+            <h2>ШИНЭ ТОГЛОГЧИЙН ХҮСЭЛТ</h2>
+            {requests.length === 0 && <p style={{ color: muted }}>Хүсэлт алга.</p>}
+            {requests.map((r) => (
+              <div className="admin-player" key={r.id}>
+                {String(r.data.photo).startsWith("data:image/jpeg;base64,") && <img src={r.data.photo} alt="" className="avatar" />}
+                <div style={{ flex: 1, lineHeight: 1.7, overflowWrap: "anywhere" }}>
+                  <b>{r.data.name}</b> ({r.data.gender === "female" ? "ЭМ" : "ЭР"})<br />
+                  TEAM: {r.data.team} · {r.data.country}<br />
+                  ID: {r.data.gameId} · TIKTOK: {r.data.tiktok}<br />
+                  <span style={{ color: muted }}>{r.data.note}</span>
+                </div>
+                <button className="red-button" disabled={sending} onClick={() => approveRequest(r)}>ПРОФАЙЛ ҮҮСГЭХ</button>
+                <button className="secondary-button" style={{ color: red }} onClick={() => confirm("УСТГАХ УУ?") && removeRequest(r.id)}>ТАТГАЛЗАХ</button>
+              </div>
+            ))}
+          </div>
           <button data-tab="players" className="secondary-button" style={{ color: red, marginTop: 30 }} onClick={resetData}>RESET DEMO DATA</button>
         </section>
       )}
 
       {page === "news" && (
         <section className="container">
-          <PageTitle label="MPMR NEWS" title="NEWS & UPDATES" text="PUBG Mobile-ийн мэдээ болон MPMR системийн шинэчлэлт." />
+          <PageTitle label={t("MPMR МЭДЭЭ", "MPMR NEWS")} title={t("МЭДЭЭ МЭДЭЭЛЭЛ", "NEWS & UPDATES")} text={t("PUBG Mobile-ийн мэдээ болон MPMR системийн шинэчлэлт.", "PUBG Mobile news and MPMR updates.")} />
           {newsList(news)}
         </section>
       )}
 
       {page === "tournament" && (
         <section className="container">
-          <PageTitle label="COMPETITIVE SCENE" title="TOURNAMENTS" text="Монголын PUBG Mobile тэмцээнүүд." />
-          {tours.length === 0 && <p style={{ color: muted }}>Одоогоор тэмцээн алга.</p>}
+          <PageTitle label={t("ӨРСӨЛДӨӨН", "COMPETITIVE SCENE")} title={t("ТЭМЦЭЭНҮҮД", "TOURNAMENTS")} text={t("Монголын PUBG Mobile тэмцээнүүд.", "Mongolian PUBG Mobile tournaments.")} />
+          {tours.length === 0 && <p style={{ color: muted }}>{t("Одоогоор тэмцээн алга.", "No tournaments yet.")}</p>}
           {tours.map((item) => (
             <article className="tournament-card" key={item.id}>
               <p style={{ color: red }}>{item.status}</p>
               <h2>{item.name}</h2>
               <p style={{ color: muted }}>MODE: {item.mode}</p>
-              <p style={{ color: muted }}>DATE: {item.date}</p>
-              <p style={{ color: muted }}>PARTICIPANTS: {item.players}</p>
+              <p style={{ color: muted }}>{t("ОГНОО: ", "DATE: ")}{item.date}</p>
+              <p style={{ color: muted }}>{t("ОРОЛЦОГЧ: ", "PARTICIPANTS: ")}{item.players}</p>
             </article>
           ))}
         </section>
@@ -1060,15 +1171,14 @@ export default function Home() {
 
       {page === "about" && (
         <section className="container">
-          <PageTitle label="ABOUT THE PROJECT" title="MPMR гэж юу вэ?" text="Монголын PUBG Mobile тоглогчдын ур чадвар, тэмцээний амжилт, оноо болон чансааг нэг дор харуулах ranking платформ." />
+          <PageTitle label={t("ТӨСЛИЙН ТУХАЙ", "ABOUT THE PROJECT")} title={t("MPMR гэж юу вэ?", "What is MPMR?")} text={t("Монголын PUBG Mobile тоглогчдын ур чадвар, тэмцээний амжилт, оноо болон чансааг нэг дор харуулах ranking платформ.", "A ranking platform showing the skills, tournament results, points and ranks of Mongolian PUBG Mobile players.")} />
           <div className="profile-stats">
-            <StatCard title="MPMR-д Бүртгэгдсэн ТОГЛОГЧИД" value={players.length} />
-            <StatCard title="MPMR-д БҮРТГЭСЭН ЯЛАЛТ" value={players.reduce((sum, p) => sum + Number(p.wins), 0)} />
-            <StatCard title="MPMR-аас зохиосон ТЭМЦЭЭН" value={tours.length} />
+            <StatCard title={t("MPMR-д Бүртгэгдсэн ТОГЛОГЧИД", "PLAYERS IN MPMR")} value={players.length} />
+            <StatCard title={t("MPMR-аас зохиосон ТЭМЦЭЭН", "MPMR TOURNAMENTS")} value={tours.length} />
           </div>
           <div className="news-card" style={{ marginTop: 20 }}>
-            <p className="section-label">ОНООНЫ СИСТЕМ</p>
-            <p style={{ color: muted, lineHeight: 2 }}>Match ялбал +35, ялагдвал -33 оноо. Чансаа оноогоор автоматаар эрэмбэлэгдэнэ.</p>
+            <p className="section-label">{t("ОНООНЫ СИСТЕМ", "POINT SYSTEM")}</p>
+            <p style={{ color: muted, lineHeight: 2 }}>{t("Match ялбал +35, ялагдвал -33 оноо. Чансаа оноогоор автоматаар эрэмбэлэгдэнэ.", "Win a match: +35, lose: -33 points. Ranks are sorted by points automatically.")}</p>
             {[["Level 1–4", "100–499 оноо", 100], ["Level 5–8", "500–899 оноо", 500], ["Level 9–10", "900–1099 оноо", 900], ["MPMR PRO", "1100+ оноо", 1100]].map(([label, range, pts]) => (
               <div key={label} style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 14 }}>
                 <LevelBadge points={pts} size={36} />
@@ -1078,7 +1188,7 @@ export default function Home() {
             ))}
           </div>
           <div className="news-card">
-            <p className="section-label">TOP 3 ХҮРЭЭ</p>
+            <p className="section-label">{t("TOP 3 ХҮРЭЭ", "TOP 3 FRAMES")}</p>
             {[
               [1, "TOP 1 — MONGOLIAN #1", "Rank дээрх чансааны 1-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
               [2, "TOP 2 — MONGOLIAN #2", "Rank дээрх чансааны 2-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
@@ -1092,19 +1202,19 @@ export default function Home() {
                 </div>
               </div>
             ))}
-            <p style={{ color: muted, fontSize: 12, marginTop: 20 }}>Байр солигдоход хүрээ нь шинэ эзэндээ автоматаар шилжинэ.</p>
+            <p style={{ color: muted, fontSize: 12, marginTop: 20 }}>{t("Байр солигдоход хүрээ нь шинэ эзэндээ автоматаар шилжинэ.", "When ranks change, the frame moves to its new owner.")}</p>
           </div>
           <div className="news-card" style={{ textAlign: "center" }}>
             <p className="section-label">FOUNDERS & DEVELOPERS</p>
             <h2 style={{ letterSpacing: 5 }}>TAMIR <span style={{ color: red }}>×</span> OWARI</h2>
-            <button className="red-button" onClick={() => navigate("contact")}>ХОЛБОО БАРИХ →</button>
+            <button className="red-button" onClick={() => navigate("contact")}>{t("ХОЛБОО БАРИХ →", "CONTACT US →")}</button>
           </div>
         </section>
       )}
 
       {page === "contact" && (
         <section className="container">
-          <PageTitle label="MPMR CONTACT" title="ХОЛБОО БАРИХ" text="Санал хүсэлт, тэмцээн, хамтран ажиллах талаар бидэнд бичээрэй." />
+          <PageTitle label={t("MPMR ХОЛБОО", "MPMR CONTACT")} title={t("ХОЛБОО БАРИХ", "CONTACT")} text={t("Санал хүсэлт, тэмцээн, хамтран ажиллах талаар бидэнд бичээрэй.", "Write to us about feedback, tournaments or cooperation.")} />
           <div className="contact-grid">
             {CONTACTS.filter((c) => c.url).map((c) => (
               <a key={c.label} className="contact-card" href={c.url} target="_blank" rel="noopener noreferrer">
@@ -1117,9 +1227,28 @@ export default function Home() {
               </a>
             ))}
           </div>
-          <p className="section-label">ЮУНЫ ТАЛААР БИЧИХ ВЭ?</p>
+          <div className="news-card">
+            <p className="section-label">{t("ШИНЭ ТОГЛОГЧИЙН БҮРТГЭЛ", "NEW PLAYER REGISTRATION")}</p>
+            <p style={{ color: muted, lineHeight: 1.7 }}>💬 {t("Мэдээллээ бөглөж, зургаа хавсаргаад илгээнэ үү. Мэдээлэл сайт дээр ил харагдана.", "Fill in your details, attach a photo and send. This info will be public on the site.")}</p>
+            <div className="admin-form">
+              {[["name", "PLAYER NAME"], ["team", t("БАГ", "TEAM")], ["country", "COUNTRY"], ["gameId", "PUBG GAME ID"], ["tiktok", "TIKTOK USERNAME"]].map(([key, label]) => (
+                <input key={key} className="admin-input" placeholder={label} maxLength={40} value={apply[key]} onChange={(e) => setApply({ ...apply, [key]: e.target.value })} />
+              ))}
+              <select className="admin-input" value={apply.gender} onChange={(e) => setApply({ ...apply, gender: e.target.value })}>
+                <option value="male">{t("ЭРЭГТЭЙ", "MALE")}</option>
+                <option value="female">{t("ЭМЭГТЭЙ", "FEMALE")}</option>
+              </select>
+              <textarea className="admin-input full" rows={3} maxLength={500} placeholder={t("Нэмж асуух зүйл (заавал биш)", "Questions or notes (optional)")} value={apply.note} onChange={(e) => setApply({ ...apply, note: e.target.value })} />
+              <label className="secondary-button full">📎 {t("ЗУРАГ ХАВСАРГАХ", "ATTACH PHOTO")}
+                <input type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files[0])} />
+              </label>
+              {apply.photo && <img src={apply.photo} alt="" className="avatar" />}
+              <button className="red-button full" disabled={sending} onClick={sendApply}>{t("ИЛГЭЭХ", "SEND")} ➤</button>
+            </div>
+          </div>
+          <p className="section-label">{t("ЮУНЫ ТАЛААР БИЧИХ ВЭ?", "WHAT CAN YOU WRITE ABOUT?")}</p>
           <div className="contact-grid">
-            {[["🏆", "Тэмцээн", "Тэмцээнд оролцох, бүртгүүлэх"], ["👤", "Профайл", "Нэрээ нэмүүлэх, мэдээллээ засуулах"], ["🤝", "Хамтын ажиллагаа", "Ивээн тэтгэх, хамтарч тэмцээн зохиох"]].map(([icon, title, text]) => (
+            {[["🏆", t("Тэмцээн", "Tournaments"), t("Тэмцээнд оролцох, бүртгүүлэх", "Join and register")], ["👤", t("Профайл", "Profile"), t("Нэрээ нэмүүлэх, мэдээллээ засуулах", "Add or fix your info")], ["🤝", t("Хамтын ажиллагаа", "Partnership"), t("Ивээн тэтгэх, хамтарч тэмцээн зохиох", "Sponsor or co-host events")]].map(([icon, title, text]) => (
               <div key={title} className="news-card" style={{ marginBottom: 0 }}>
                 <span style={{ fontSize: 30 }}>{icon}</span>
                 <h3>{title}</h3>
