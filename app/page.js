@@ -733,7 +733,7 @@ export default function Home() {
               <LevelBadge points={selectedPlayer.points} size={52} />
               <span style={{ color: muted, fontSize: 12 }}>
                 {Number(selectedPlayer.points) >= GOLD_POINTS
-                  ? "АЛТАН RANK"
+                  ? "MPMR PRO"
                   : getLevel(selectedPlayer.points) < 10
                     ? "LEVEL " + (getLevel(selectedPlayer.points) + 1) + " ХҮРТЭЛ " + ((getLevel(selectedPlayer.points) + 1) * LEVEL_STEP - Number(selectedPlayer.points)) + " ОНОО"
                     : "АЛТАН RANK ХҮРТЭЛ " + (GOLD_POINTS - Number(selectedPlayer.points)) + " ОНОО"}
