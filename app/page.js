@@ -697,7 +697,7 @@ export default function Home() {
             </div>
           </section>
           <section className="container">
-            <p className="section-label">MONGOLIA LEADERBOARD</p>
+            <p className="section-label">LEADERBOARD</p>
             <h2 style={{ fontSize: 32 }}>TOP 10 PLAYERS</h2>
             <RankingTable data={rankedPlayers.slice(0, 10)} />
             <button onClick={() => navigate("rank")} style={{ ...buttonStyle, marginTop: 20 }}>VIEW ALL PLAYERS →</button>
