@@ -27,8 +27,19 @@ const LEVEL_STEP = 100;
 const GOLD_POINTS = 1100;
 const getLevel = (points) => Math.min(10, Math.max(1, Math.floor(Number(points) / LEVEL_STEP)));
 
+function BanIcon({ size = 30 }) {
+  return (
+    <svg width={size * 1.2} height={size * 1.2} viewBox="0 0 48 48" role="img" aria-label="BANNED" style={{ flexShrink: 0, filter: "drop-shadow(0 0 5px #ff1f1f)" }}>
+      <circle cx="24" cy="24" r="20" fill="#2a0508" stroke="#ff1f1f" strokeWidth="5" />
+      <path d="M10 10 38 38" stroke="#ff1f1f" strokeWidth="5" />
+      <text x="24" y="29" textAnchor="middle" fontSize="13" fontWeight="900" fill="#fff">BAN</text>
+    </svg>
+  );
+}
+
 // Top 3-ын нэмэлт хүрээ
-function LevelBadge({ points, size = 30, rank }) {
+function LevelBadge({ points, size = 30, rank, banned }) {
+  if (banned) return <BanIcon size={size} />;
   if (!rank || rank > 3) return <Badge points={points} size={size} />;
   return (
     <span className={"frame f" + rank} style={{ width: size * 1.2, height: size * 1.2 }} title={"TOP " + rank}>
@@ -631,7 +642,13 @@ export default function Home() {
     setMessage("DEMO DATA RESET — DATABASE SYNCED");
   }
 
-  const nameClass = (p) => "glow " + (p.gender === "female" ? "female" : "male") + (p.rank <= 10 ? " flame" : "");
+  async function toggleBan(player) {
+    if (!confirm((player.banned ? "UNBAN " : "BAN ") + player.name + "?")) return;
+    const next = players.map((p) => (p.name === player.name ? { ...p, banned: !p.banned } : p));
+    if (await persistPlayers(next)) setMessage(player.name + (player.banned ? " — BAN ЦУЦЛАГДЛАА" : " — BANNED"));
+  }
+
+  const nameClass = (p) => p.banned ? "banned" : "glow " + (p.gender === "female" ? "female" : "male") + (p.rank <= 10 ? " flame" : "");
 
   const winRate = (p) => ((Number(p.wins) / Math.max(1, Number(p.wins) + Number(p.losses))) * 100).toFixed(1);
 
@@ -639,7 +656,7 @@ export default function Home() {
     return (
       <article className="player-card">
         <div className="player-rank">#{player.rank}<div><Trend player={player} /></div></div>
-        <LevelBadge points={player.points} rank={player.rank} size={26} />
+        <LevelBadge points={player.points} rank={player.rank} banned={player.banned} size={26} />
         <div className="player-info">
           <button className={"player-name " + nameClass(player)} onClick={() => openPlayer(player)}>{player.name}</button>
           <p className="player-team">{player.team}</p>
@@ -672,7 +689,7 @@ export default function Home() {
                     <td style={{ padding: 12 }}>
                       <button onClick={() => openPlayer(player)} className={"table-player-name " + nameClass(player)}>{player.name}</button>
                     </td>
-                    <td><LevelBadge points={player.points} rank={player.rank} /></td>
+                    <td><LevelBadge points={player.points} rank={player.rank} banned={player.banned} /></td>
                     <td style={{ color: muted }}>{player.team}</td>
                     <td style={{ fontWeight: "bold" }}>{Number(player.points).toLocaleString()}</td>
                   </tr>
@@ -807,6 +824,7 @@ export default function Home() {
         .contact-card:hover { translate: 0 -4px; border-color: #e63946; }
         .contact-icon { width: 52px; height: 52px; flex-shrink: 0; border-radius: 14px; background: #e63946; display: flex; align-items: center; justify-content: center; font-size: 26px; }
         .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .banned { opacity: 0.55; text-decoration: line-through; }
         .glow { --c: #ff2b3d; --f: #ff8a00; text-shadow: 0 0 6px var(--c), 0 0 14px var(--c); }
         .glow.female { --c: #ff4fc3; --f: #ff9ad8; }
         .glow.flame { --hot: #fff1a8; --mid: #ff9d1f; animation: flame 0.9s ease-in-out infinite alternate; }
@@ -927,10 +945,11 @@ export default function Home() {
               <span title={selectedPlayer.gender === "female" ? "ЭМЭГТЭЙ" : "ЭРЭГТЭЙ"} style={{ fontSize: 38, fontWeight: 900, color: selectedPlayer.gender === "female" ? "#ff4fc3" : "#ff2b3d" }}>
                 {selectedPlayer.gender === "female" ? "♀" : "♂"}
               </span>
-              <LevelBadge points={selectedPlayer.points} rank={selectedPlayer.rank} size={52} />
+              <LevelBadge points={selectedPlayer.points} rank={selectedPlayer.rank} banned={selectedPlayer.banned} size={52} />
             </div>
             <p style={{ color: muted }}>{selectedPlayer.country} · {selectedPlayer.team}</p>
-            {selectedPlayer.rank <= 3 && <p style={{ color: "#ffc93c", fontWeight: 900 }}>★ TOP {selectedPlayer.rank} PLAYER</p>}
+            {selectedPlayer.banned && <p style={{ color: "#ff3b3b", fontWeight: 900 }}>⛔ {t("ЭНЭ ТОГЛОГЧ БАНДУУЛСАН", "THIS PLAYER IS BANNED")}</p>}
+            {selectedPlayer.rank <= 3 && !selectedPlayer.banned && <p style={{ color: "#ffc93c", fontWeight: 900 }}>★ TOP {selectedPlayer.rank} PLAYER</p>}
             <h2 style={{ color: red, fontSize: 38 }}>{Number(selectedPlayer.points).toLocaleString()} PTS</h2>
             <p style={{ color: muted }}>{t("ОДООГИЙН БАЙР #", "CURRENT RANK #")}{selectedPlayer.rank}<Trend player={selectedPlayer} /></p>
             <p style={{ color: muted, fontSize: 12 }}>{t("ЯЛАЛТЫН ХУВЬ ", "WIN RATE ")}{winRate(selectedPlayer)}%</p>
@@ -957,7 +976,7 @@ export default function Home() {
                 [Number(selectedPlayer.wins) >= 50, "⚔️ 50+ ЯЛАЛТ"],
                 [Number(winRate(selectedPlayer)) >= 60, "🎯 60%+ WIN RATE"],
                 [Number(selectedPlayer.tournaments) >= 10, "🏆 10+ ТЭМЦЭЭН"],
-              ].filter(([ok]) => ok).map(([, label]) => <span key={label} className="chip">{label}</span>)}
+              ].filter(([ok]) => ok && !selectedPlayer.banned).map(([, label]) => <span key={label} className="chip">{label}</span>)}
             </div>
             {selectedPlayer.tiktok && <p><a style={{ color: red }} href={"https://www.tiktok.com/@" + encodeURIComponent(selectedPlayer.tiktok.replace("@", ""))} target="_blank" rel="noopener noreferrer">TIKTOK ↗</a></p>}
             {selectedPlayer.rank > 1 && <p style={{ color: muted }}>#{selectedPlayer.rank - 1} {rankedPlayers[selectedPlayer.rank - 2].name}-ийг гүйцэхэд {Number(rankedPlayers[selectedPlayer.rank - 2].points) - Number(selectedPlayer.points)} оноо дутуу</p>}
@@ -1093,12 +1112,13 @@ export default function Home() {
             {rankedPlayers.filter((p) => p.name.toLowerCase().includes(adminSearch.trim().toLowerCase())).map((p) => (
               <div className="admin-player" key={p.name}>
                 <div>
-                  <h3 style={{ margin: 0 }}><span style={{ color: red }}>#{p.rank}</span> {p.name}</h3>
+                  <h3 style={{ margin: 0 }}><span style={{ color: red }}>#{p.rank}</span> {p.name}{p.banned && " ⛔"}</h3>
                   <p style={{ color: muted, fontSize: 12 }}>{p.points} PTS · W {p.wins} · L {p.losses}</p>
                 </div>
                 <div className="admin-player-actions">
                   <button className="secondary-button" onClick={() => editPlayer(p)}>EDIT</button>
                   <button className="secondary-button" style={{ color: red }} onClick={() => deletePlayer(p.name)}>DELETE</button>
+                  <button className="secondary-button" style={{ color: p.banned ? "#65d68a" : "#ff9d1f" }} onClick={() => toggleBan(p)}>{p.banned ? "UNBAN" : "BAN"}</button>
                   <button className="secondary-button" onClick={() => openPlayer(p)}>PROFILE</button>
                 </div>
               </div>
@@ -1187,6 +1207,13 @@ export default function Home() {
                 <span style={{ color: muted }}>{range}</span>
               </div>
             ))}
+            <div style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 20 }}>
+              <BanIcon size={36} />
+              <div>
+                <b style={{ color: "#ff3b3b" }}>BAN</b>
+                <p style={{ color: muted, margin: "4px 0 0", lineHeight: 1.6 }}>{t("Hack, cheat ашигласан эсвэл ёс зүйгүй үйлдэл гаргасан тохиолдолд бандуулна.", "Players are banned for using hacks or cheats, or for unsportsmanlike conduct.")}</p>
+              </div>
+            </div>
           </div>
           <div className="news-card">
             <p className="section-label">{t("TOP 3 ХҮРЭЭ", "TOP 3 FRAMES")}</p>
