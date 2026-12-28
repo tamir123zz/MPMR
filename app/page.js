@@ -675,8 +675,7 @@ export default function Home() {
         .news-card, .tournament-card { background: #111; border: 1px solid #292929; padding: 24px; border-radius: 9px; margin-bottom: 15px; }
         .table-player-name { background: none; border: none; color: white; font-weight: bold; cursor: pointer; font-size: 15px; }
         .sync-pill { font-size: 9px; letter-spacing: 1px; color: #65d68a; border: 1px solid #234b32; background: #0d1b12; padding: 7px 9px; border-radius: 99px; }
-        .mpmr.light { filter: invert(1) hue-rotate(180deg) brightness(0.73) saturate(1.3); }
-        .mpmr.light img, .mpmr.light .badge.gold { filter: brightness(1.2) invert(1) hue-rotate(180deg) !important; }
+        .mpmr.light { filter: contrast(0.82); }
         .badge.gold { animation: glow 1.8s ease-in-out infinite; }
         @keyframes glow { 50% { filter: drop-shadow(0 0 11px #ffc93c); } }
         .bar { height: 8px; background: #262626; border-radius: 9px; overflow: hidden; margin: 6px 0 14px; }
@@ -686,28 +685,15 @@ export default function Home() {
         .admin-area[data-active="players"] [data-tab]:not([data-tab="players"]), .admin-area[data-active="match"] [data-tab]:not([data-tab="match"]), .admin-area[data-active="news"] [data-tab]:not([data-tab="news"]), .admin-area[data-active="tour"] [data-tab]:not([data-tab="tour"]), .admin-area[data-active="team"] [data-tab]:not([data-tab="team"]) { display: none; }
         .glow { --c: #ff2b3d; --f: #ff8a00; text-shadow: 0 0 6px var(--c), 0 0 14px var(--c); }
         .glow.female { --c: #ff4fc3; --f: #ff9ad8; }
-        .glow.flame { position: relative; display: inline-block; isolation: isolate; animation: flame 0.6s ease-in-out infinite alternate; }
-        .glow.flame::before, .glow.flame::after {
-          content: ""; position: absolute; left: -10px; right: -10px; bottom: -3px; height: 210%; z-index: -1; pointer-events: none;
-          transform-origin: bottom; filter: blur(3px);
-          background:
-            radial-gradient(ellipse 14% 55% at 10% 100%, #ffe94a, var(--f) 45%, transparent 100%),
-            radial-gradient(ellipse 16% 85% at 30% 100%, #ffe94a, var(--f) 40%, transparent 100%),
-            radial-gradient(ellipse 18% 65% at 52% 100%, #fff3a0, var(--f) 45%, transparent 100%),
-            radial-gradient(ellipse 15% 90% at 72% 100%, #ffe94a, var(--c) 45%, transparent 100%),
-            radial-gradient(ellipse 14% 60% at 91% 100%, #ffe94a, var(--f) 45%, transparent 100%);
-          animation: burn 0.55s ease-in-out infinite alternate;
-        }
-        .glow.flame::after { left: -3px; right: -18px; opacity: 0.7; animation: burn 0.38s ease-in-out infinite alternate-reverse; }
-        @keyframes burn {
-          from { transform: scaleY(0.75) skewX(-7deg); }
-          to { transform: scaleY(1.12) skewX(8deg); }
-        }
+        .glow.flame { --hot: #fff1a8; --mid: #ff9d1f; animation: flame 0.9s ease-in-out infinite alternate; }
+        .glow.female.flame { --hot: #ffe3f4; --mid: #ff66c4; }
         @keyframes flame {
-          from { text-shadow: 0 0 4px #000, 0 0 8px var(--c), 0 -4px 10px var(--f); }
-          to { text-shadow: 0 0 4px #000, 0 0 14px var(--c), 0 -8px 18px var(--f); }
+          0% { text-shadow: 0 0 2px var(--hot), 0 -1px 4px var(--mid), 1px -3px 6px var(--c), -1px -5px 9px var(--c); }
+          35% { text-shadow: 0 0 3px var(--hot), -1px -2px 4px var(--mid), -1px -5px 7px var(--c), 1px -7px 11px var(--c); }
+          70% { text-shadow: 0 0 2px var(--hot), 1px -2px 5px var(--mid), 2px -4px 7px var(--c), 0 -8px 10px var(--c); }
+          100% { text-shadow: 0 0 3px var(--hot), 0 -2px 4px var(--mid), -2px -4px 8px var(--c), 1px -6px 10px var(--c); }
         }
-        @media (prefers-reduced-motion: reduce) { .glow.flame, .glow.flame::before, .glow.flame::after { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .glow.flame { animation: none; } }
         .mpmr > section { animation: fadeUp 0.45s ease both; }
         @keyframes fadeUp { from { opacity: 0; translate: 0 14px; } }
         @media (prefers-reduced-motion: reduce) { .mpmr > section, .badge.gold { animation: none; } }
