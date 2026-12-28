@@ -78,6 +78,10 @@ const EMPTY_FORM = {
   tournaments: 0,
   gameId: "",
   bio: "",
+  photo: "",
+  role: "",
+  device: "",
+  tiktok: "",
 };
 
 export default function Home() {
@@ -312,6 +316,23 @@ export default function Home() {
     try { localStorage.setItem("mpmr-theme", light ? "dark" : "light"); } catch {}
   }
 
+  async function uploadPhoto(file) {
+    if (!file || !supabase) return;
+    setPosting(true);
+    try {
+      const blob = await shrinkImage(file);
+      const path = "player-" + Date.now() + ".jpg";
+      const { error } = await supabase.storage.from("mpmr-news").upload(path, blob, { contentType: "image/jpeg" });
+      if (error) throw error;
+      const url = supabase.storage.from("mpmr-news").getPublicUrl(path).data.publicUrl;
+      setForm((f) => ({ ...f, photo: url }));
+    } catch (e) {
+      alert("Зураг оруулахад алдаа: " + e.message);
+    } finally {
+      setPosting(false);
+    }
+  }
+
   async function persistPlayers(nextPlayers) {
     if (!supabase) {
       setMessage("Supabase холболт хийгдээгүй байна.");
@@ -445,6 +466,7 @@ export default function Home() {
       return alert("PLAYER ALREADY EXISTS");
     const num = (v) => Math.max(0, Number(v) || 0);
     const updated = {
+      ...players.find((p) => p.name === editing),
       ...form, name: newName,
       team: form.team.trim(), country: form.country.trim(),
       points: num(form.points), wins: num(form.wins), losses: num(form.losses), tournaments: num(form.tournaments),
@@ -469,6 +491,7 @@ export default function Home() {
       name: player.name, team: player.team || "MONGOLIA", country: player.country || "MONGOLIA",
       points: player.points, wins: player.wins, losses: player.losses,
       tournaments: player.tournaments || 0, gameId: player.gameId || "", bio: player.bio || "",
+      photo: player.photo || "", role: player.role || "", device: player.device || "", tiktok: player.tiktok || "",
     });
     setAdminTab("players");
     setPage("admin");
@@ -493,6 +516,7 @@ export default function Home() {
       ...p,
       wins: Number(p.wins) + (win ? 1 : 0),
       losses: Number(p.losses) + (win ? 0 : 1),
+      history: [...(p.history || []), win ? "W" : "L"].slice(-10),
       points: Math.max(0, Number(p.points) + (win ? 25 : -10)),
     } : p);
     if (await persistPlayers(next)) setMessage("MATCH RESULT SAVED — ALL VISITORS SYNCED");
@@ -518,7 +542,7 @@ export default function Home() {
         <div className="player-rank">#{player.rank}<div><Trend player={player} /></div></div>
         <LevelBadge points={player.points} />
         <div className="player-info">
-          <button className="player-name" onClick={() => openPlayer(player)}>{player.name} <span>↗</span></button>
+          <button className={player.rank <= 10 ? "player-name top10" : "player-name"} onClick={() => openPlayer(player)}>{player.name} <span>↗</span></button>
           <p className="player-team">{player.team}</p>
           <div className="player-mini-stats">
             <span>W {player.wins}</span><span>L {player.losses}</span><span>{winRate(player)}% WR</span>
@@ -547,7 +571,7 @@ export default function Home() {
                   <tr key={player.name} className="ranking-row">
                     <td style={{ padding: 20, color: red, fontWeight: "bold" }}>#{player.rank}<Trend player={player} /></td>
                     <td style={{ padding: 12 }}>
-                      <button onClick={() => openPlayer(player)} className="table-player-name">{player.name} →</button>
+                      <button onClick={() => openPlayer(player)} className={player.rank <= 10 ? "table-player-name top10" : "table-player-name"}>{player.name} →</button>
                     </td>
                     <td><LevelBadge points={player.points} /></td>
                     <td style={{ color: muted }}>{player.team}</td>
@@ -656,6 +680,14 @@ export default function Home() {
         .avatar { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; background: #1c1c1c; border: 3px solid #e63946; box-shadow: 0 0 18px #e6394688; }
         .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
         .admin-area[data-active="players"] [data-tab]:not([data-tab="players"]), .admin-area[data-active="match"] [data-tab]:not([data-tab="match"]), .admin-area[data-active="news"] [data-tab]:not([data-tab="news"]), .admin-area[data-active="tour"] [data-tab]:not([data-tab="tour"]), .admin-area[data-active="team"] [data-tab]:not([data-tab="team"]) { display: none; }
+        .top10 { text-shadow: 0 0 6px #ff2b3d, 0 0 14px #e63946, 0 0 24px #e6394699; }
+        .mpmr > section { animation: fadeUp 0.45s ease both; }
+        @keyframes fadeUp { from { opacity: 0; translate: 0 14px; } }
+        @media (prefers-reduced-motion: reduce) { .mpmr > section, .badge.gold { animation: none; } }
+        .avatar.big { width: 110px; height: 110px; font-size: 46px; }
+        img.avatar { object-fit: cover; }
+        .chip { border: 1px solid #e63946; background: #e6394622; border-radius: 99px; padding: 8px 12px; font-size: 12px; }
+        @media (max-width: 700px) { .admin-input { font-size: 16px; } }
         @media (min-width: 800px) { .profile-stats { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
         @media (max-width: 700px) {
           .container { padding: 38px 5%; }
@@ -753,8 +785,8 @@ export default function Home() {
           <div className="profile-hero" style={{ marginTop: 25 }}>
             <p className="section-label">MPMR PLAYER PROFILE</p>
             <div style={{ display: "flex", alignItems: "center", gap: 18, flexWrap: "wrap" }}>
-              <div className="avatar">{selectedPlayer.name[0].toUpperCase()}</div>
-              <h1 className="profile-name">{selectedPlayer.name}</h1>
+              {selectedPlayer.photo ? <img src={selectedPlayer.photo} alt={selectedPlayer.name} className="avatar big" /> : <div className="avatar big">{selectedPlayer.name[0].toUpperCase()}</div>}
+              <h1 className={selectedPlayer.rank <= 10 ? "profile-name top10" : "profile-name"}>{selectedPlayer.name}</h1>
               <LevelBadge points={selectedPlayer.points} size={52} />
             </div>
             <p style={{ color: muted }}>{selectedPlayer.country} · {selectedPlayer.team}</p>
@@ -771,6 +803,30 @@ export default function Home() {
             {selectedPlayer.gameId && <p style={{ color: muted }}>PUBG ID: {selectedPlayer.gameId} <button className="secondary-button" onClick={() => navigator.clipboard.writeText(selectedPlayer.gameId).then(() => alert("ID ХУУЛАГДЛАА"))}>COPY</button></p>}
             <button className="red-button" style={{ marginTop: 15, marginRight: 10 }} onClick={() => sharePlayer(selectedPlayer.name)}>SHARE ↗</button>
             {admin && <button className="red-button" style={{ marginTop: 15 }} onClick={() => editPlayer(selectedPlayer)}>EDIT PLAYER PROFILE</button>}
+          </div>
+          <div className="news-card" style={{ marginTop: 20 }}>
+            <p className="section-label">СҮҮЛИЙН ТОГЛОЛТУУД</p>
+            {selectedPlayer.history?.length ? (
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+                {selectedPlayer.history.map((r, i) => (
+                  <b key={i} style={{ width: 32, height: 32, borderRadius: 7, display: "flex", alignItems: "center", justifyContent: "center", background: r === "W" ? "#1d7a43" : "#8f1f29" }}>{r}</b>
+                ))}
+              </div>
+            ) : <p style={{ color: muted }}>Тоглолт бүртгэгдээгүй байна.</p>}
+            <p className="section-label" style={{ marginTop: 24 }}>АМЖИЛТУУД</p>
+            <div className="tabs" style={{ marginTop: 0 }}>
+              {[
+                [selectedPlayer.rank === 1, "👑 #1 МОНГОЛ"],
+                [selectedPlayer.rank <= 10, "🔥 TOP 10"],
+                [Number(selectedPlayer.wins) >= 50, "⚔️ 50+ ЯЛАЛТ"],
+                [Number(winRate(selectedPlayer)) >= 60, "🎯 60%+ WIN RATE"],
+                [Number(selectedPlayer.tournaments) >= 10, "🏆 10+ ТЭМЦЭЭН"],
+              ].filter(([ok]) => ok).map(([, label]) => <span key={label} className="chip">{label}</span>)}
+            </div>
+            {selectedPlayer.role && <p style={{ color: muted }}>ROLE: {selectedPlayer.role}</p>}
+            {selectedPlayer.device && <p style={{ color: muted }}>ТӨХӨӨРӨМЖ: {selectedPlayer.device}</p>}
+            {selectedPlayer.tiktok && <p><a style={{ color: red }} href={"https://www.tiktok.com/@" + encodeURIComponent(selectedPlayer.tiktok.replace("@", ""))} target="_blank" rel="noopener noreferrer">TIKTOK ↗</a></p>}
+            {selectedPlayer.rank > 1 && <p style={{ color: muted }}>#{selectedPlayer.rank - 1} {rankedPlayers[selectedPlayer.rank - 2].name}-ийг гүйцэхэд {Number(rankedPlayers[selectedPlayer.rank - 2].points) - Number(selectedPlayer.points)} оноо дутуу</p>}
           </div>
           <div className="profile-stats">
             <StatCard title="TOTAL WINS" value={selectedPlayer.wins} />
@@ -807,17 +863,28 @@ export default function Home() {
             <p className="section-label">PLAYER MANAGEMENT</p>
             <h2>{editing ? "EDIT PLAYER PROFILE" : "ADD NEW PLAYER"}</h2>
             <div className="admin-form">
-              {[["PLAYER NAME", "name", "text"], ["TEAM", "team", "text"], ["COUNTRY", "country", "text"], ["PUBG GAME ID", "gameId", "text"], ["RANKING POINTS", "points", "number"], ["WINS", "wins", "number"], ["LOSSES", "losses", "number"], ["TOURNAMENTS", "tournaments", "number"]].map(([label, key, type]) => (
+              {[["PLAYER NAME", "name", "text"], ["TEAM", "team", "text"], ["COUNTRY", "country", "text"], ["PUBG GAME ID", "gameId", "text"], ["RANKING POINTS", "points", "number"], ["WINS", "wins", "number"], ["LOSSES", "losses", "number"], ["TOURNAMENTS", "tournaments", "number"], ["ROLE (Sniper, Assaulter...)", "role", "text"], ["УТАС / ТӨХӨӨРӨМЖ", "device", "text"], ["TIKTOK USERNAME", "tiktok", "text"]].map(([label, key, type]) => (
                 <div key={key}>
                   <label className="admin-label">{label}</label>
                   <input className="admin-input" type={type} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
                 </div>
               ))}
               <div className="full">
+                <label className="admin-label">ПРОФАЙЛ ЗУРАГ</label>
+                <input className="admin-input" type="file" accept="image/*" onChange={(e) => { uploadPhoto(e.target.files[0]); e.target.value = ""; }} />
+                {posting && <p style={{ color: muted }}>Уншиж байна...</p>}
+                {form.photo && (
+                  <div style={{ display: "flex", alignItems: "center", gap: 12, marginTop: 10 }}>
+                    <img src={form.photo} alt="" className="avatar" />
+                    <button className="secondary-button" onClick={() => setForm({ ...form, photo: "" })}>ЗУРАГ АВАХ</button>
+                  </div>
+                )}
+              </div>
+              <div className="full">
                 <label className="admin-label">PLAYER PROFILE DESCRIPTION / ACHIEVEMENTS</label>
                 <textarea className="admin-input" rows={4} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="PLAYER INFORMATION / ACHIEVEMENTS" />
               </div>
-              <button className="red-button full" onClick={savePlayer}>{editing ? "SAVE PROFILE CHANGES" : "ADD PLAYER +"}</button>
+              <button className="red-button full" onClick={savePlayer} disabled={posting}>{editing ? "SAVE PROFILE CHANGES" : "ADD PLAYER +"}</button>
               {editing && <button className="secondary-button full" onClick={() => { setEditing(null); setForm(EMPTY_FORM); }}>CANCEL EDIT</button>}
             </div>
           </div>
