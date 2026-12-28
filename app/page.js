@@ -18,8 +18,8 @@ const ADMIN_EMAIL = "misshankk@gmail.com";
 
 // ↓↓↓ ХОЛБОО БАРИХ: линкээ "" дотор бичнэ. Хоосон бол харагдахгүй ↓↓↓
 const CONTACTS = [
-  { label: "INSTAGRAM", https://www.instagram.com/tamiriushka?lqvp=aDd2ZTAzbGgydjQ2&utm_source=qr: "" },
-  { label: "TIKTOK", https://www.tiktok.com/@tamir927k: "" },
+  { label: "INSTAGRAM", url: "https://www.instagram.com/tamiriushka" },
+  { label: "TIKTOK", url: "https://www.tiktok.com/@tamir927k" },
 ];
 
 const DEFAULT_PLAYERS = [
