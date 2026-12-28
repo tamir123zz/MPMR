@@ -32,7 +32,8 @@ function LevelBadge({ points, size = 30, rank }) {
   if (!rank || rank > 3) return <Badge points={points} size={size} />;
   return (
     <span className={"frame f" + rank} style={{ width: size * 1.2, height: size * 1.2 }} title={"TOP " + rank}>
-      <span className={"crown c" + rank} style={{ fontSize: size * 0.42 }}>{rank === 1 ? "👑" : "✦"}</span>
+      {rank === 1 && <span className="rays" />}
+      <span className={"crown c" + rank} style={{ fontSize: rank === 1 ? size * 0.6 : size * 0.42 }}>{rank === 1 ? "👑" : "✦"}</span>
       <Badge points={points} size={size * 0.75} />
     </span>
   );
@@ -697,6 +698,16 @@ export default function Home() {
         .crown { position: absolute; top: -0.75em; left: 50%; translate: -50% 0; line-height: 1; filter: drop-shadow(0 0 5px #ffd700); }
         .crown.c2 { color: #d9f4ff; filter: drop-shadow(0 0 4px #38c6ff) drop-shadow(0 0 2px #38c6ff); }
         .crown.c3 { color: #ffd2a1; filter: drop-shadow(0 0 4px #ff7a1a) drop-shadow(0 0 2px #ff7a1a); }
+        .f1::before { background: conic-gradient(#fff, #ffd700, #ff5a00, #fff, #ffd700, #ff5a00, #fff); animation: spin 1.2s linear infinite; }
+        .f1 { animation: pulse1 1s ease-in-out infinite; }
+        @keyframes pulse1 { 0%, 100% { box-shadow: 0 0 8px #ffd700, 0 0 16px #ff8c00; } 50% { box-shadow: 0 0 14px #fff3a0, 0 0 26px #ffb300, 0 0 38px #ff5a0099; } }
+        .rays { position: absolute; inset: -7px; border-radius: 50%; z-index: -3; pointer-events: none; background: repeating-conic-gradient(#ffd700 0deg 9deg, transparent 9deg 30deg); -webkit-mask: radial-gradient(circle, transparent 55%, #000 58%, transparent 74%); mask: radial-gradient(circle, transparent 55%, #000 58%, transparent 74%); animation: spin 5s linear infinite reverse; }
+        .rays::before, .rays::after { content: "✦"; position: absolute; color: #fff6b0; font-size: 10px; text-shadow: 0 0 6px #ffd700; }
+        .rays::before { top: 8%; right: 2%; }
+        .rays::after { bottom: 8%; left: 2%; }
+        .crown.c1 { animation: bob 1.2s ease-in-out infinite; filter: drop-shadow(0 0 4px #fff3a0) drop-shadow(0 0 9px #ff8c00); }
+        @keyframes bob { 50% { translate: -50% -3px; scale: 1.15; } }
+        @media (prefers-reduced-motion: reduce) { .rays, .crown.c1 { animation: none !important; } }
         @keyframes spin { to { rotate: 360deg; } }
         @media (prefers-reduced-motion: reduce) { .frame, .frame::before { animation: none !important; } }
         .contact-card { display: flex; align-items: center; gap: 16px; padding: 22px; border-radius: 12px; border: 1px solid #3a1a1f; background: linear-gradient(130deg, #2a1015, #111 60%); color: white; text-decoration: none; transition: translate 0.2s, border-color 0.2s; }
@@ -1065,6 +1076,23 @@ export default function Home() {
                 <span style={{ color: muted }}>{range}</span>
               </div>
             ))}
+          </div>
+          <div className="news-card">
+            <p className="section-label">TOP 3 ХҮРЭЭ</p>
+            {[
+              [1, "TOP 1 — АЛТАН ХААН", "Эргэлдсэн алтан туяа, титэм. Монголын №1 тоглогчид олгоно."],
+              [2, "TOP 2 — МӨСӨН МӨНГӨ", "Цэнхэр цагаан анивчсан хүрээ. Чансааны 2-р байрт олгоно."],
+              [3, "TOP 3 — ГАЛТ ХҮРЭЛ", "Улбар шар хүрэл хүрээ. Чансааны 3-р байрт олгоно."],
+            ].map(([rank, title, text]) => (
+              <div key={rank} style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 24 }}>
+                <LevelBadge points={GOLD_POINTS} rank={rank} size={44} />
+                <div>
+                  <b>{title}</b>
+                  <p style={{ color: muted, margin: "6px 0 0", lineHeight: 1.6 }}>{text}</p>
+                </div>
+              </div>
+            ))}
+            <p style={{ color: muted, fontSize: 12, marginTop: 20 }}>Байр солигдоход хүрээ нь шинэ эзэндээ автоматаар шилжинэ.</p>
           </div>
           <div className="news-card" style={{ textAlign: "center" }}>
             <p className="section-label">FOUNDERS & DEVELOPERS</p>
