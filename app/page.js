@@ -16,6 +16,12 @@ const supabase =
 // ↓↓↓ ЭНД Supabase дээр үүсгэсэн админ имэйлээ бич ↓↓↓
 const ADMIN_EMAIL = "misshankk@gmail.com";
 
+// ↓↓↓ ХОЛБОО БАРИХ: линкээ "" дотор бичнэ. Хоосон бол харагдахгүй ↓↓↓
+const CONTACTS = [
+  { label: "INSTAGRAM", https://www.instagram.com/tamiriushka?lqvp=aDd2ZTAzbGgydjQ2&utm_source=qr: "" },
+  { label: "TIKTOK", https://www.tiktok.com/@tamir927k: "" },
+];
+
 const DEFAULT_PLAYERS = [
   { name: "OWARI", points: 9850, wins: 156, losses: 32, team: "OWARI", country: "MONGOLIA", tournaments: 24, gameId: "", bio: "MPMR TOP PLAYER" },
   { name: "TAMIR", points: 8720, wins: 134, losses: 45, team: "MPMR", country: "MONGOLIA", tournaments: 21, gameId: "", bio: "MPMR FOUNDER" },
@@ -295,13 +301,45 @@ export default function Home() {
     (p) => p.name === selectedName
   );
 
+  // ?player=НЭР линкээр шууд профайл нээнэ
+  useEffect(() => {
+    function readUrl() {
+      const name = new URLSearchParams(window.location.search).get("player");
+      if (name) {
+        setSelectedName(name);
+        setPage("profile");
+      } else {
+        setPage((current) => (current === "profile" ? "home" : current));
+      }
+    }
+    readUrl();
+    window.addEventListener("popstate", readUrl);
+    return () => window.removeEventListener("popstate", readUrl);
+  }, []);
+
+  async function sharePlayer(name) {
+    const url = window.location.origin + "/?player=" + encodeURIComponent(name);
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: name + " | MPMR", url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        alert("ЛИНК ХУУЛАГДЛАА");
+      }
+    } catch (e) {
+      if (e.name !== "AbortError") alert(url);
+    }
+  }
+
   function navigate(target) {
+    window.history.pushState(null, "", window.location.pathname);
     setPage(target);
     setMenuOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function openPlayer(player) {
+    window.history.pushState(null, "", "?player=" + encodeURIComponent(player.name));
     setSelectedName(player.name);
     setPage("profile");
     setMenuOpen(false);
@@ -584,7 +622,7 @@ export default function Home() {
         <section className="container" style={{ paddingTop: 25, paddingBottom: 25 }}>
           <p className="section-label">NAVIGATION</p>
           <div className="menu-grid">
-            {[["HOME", "home"], ["RANK", "rank"], ["NEWS", "news"], ["TOURNAMENT", "tournament"], ["ADMINS", "admins"], ["ABOUT", "about"], ["ADMIN PANEL", "adminLogin"]].map(([name, target]) => (
+            {[["HOME", "home"], ["RANK", "rank"], ["NEWS", "news"], ["TOURNAMENT", "tournament"], ["ADMINS", "admins"], ["ABOUT", "about"], ["CONTACT", "contact"], ["ADMIN PANEL", "adminLogin"]].map(([name, target]) => (
               <button key={target} className="menu-button" onClick={() => navigate(target)}>{name} →</button>
             ))}
           </div>
@@ -638,6 +676,7 @@ export default function Home() {
             <p style={{ color: muted }}>CURRENT RANK #{selectedPlayer.rank}</p>
             {selectedPlayer.bio && <p style={{ color: "#ddd", lineHeight: 1.7 }}>{selectedPlayer.bio}</p>}
             {selectedPlayer.gameId && <p style={{ color: muted }}>PUBG ID: {selectedPlayer.gameId}</p>}
+            <button className="red-button" style={{ marginTop: 15, marginRight: 10 }} onClick={() => sharePlayer(selectedPlayer.name)}>SHARE ↗</button>
             {admin && <button className="red-button" style={{ marginTop: 15 }} onClick={() => editPlayer(selectedPlayer)}>EDIT PLAYER PROFILE</button>}
           </div>
           <div className="profile-stats">
@@ -803,6 +842,20 @@ export default function Home() {
           </p>
           <h2 style={{ letterSpacing: 5 }}>TAMIR <span style={{ color: red }}>×</span> OWARI</h2>
           <p style={{ color: muted }}>FOUNDERS & DEVELOPERS</p>
+        </section>
+      )}
+
+      {page === "contact" && (
+        <section className="container">
+          <PageTitle label="MPMR CONTACT" title="ХОЛБОО БАРИХ" text="Санал хүсэлт, тэмцээний талаар бидэнтэй холбогдоорой." />
+          {CONTACTS.every((c) => !c.url) && <p style={{ color: muted }}>Удахгүй.</p>}
+          <div className="menu-grid">
+            {CONTACTS.filter((c) => c.url).map((c) => (
+              <a key={c.label} className="menu-button" style={{ textDecoration: "none" }} href={c.url} target="_blank" rel="noopener noreferrer">
+                {c.label} →
+              </a>
+            ))}
+          </div>
         </section>
       )}
 
