@@ -1062,9 +1062,9 @@ export default function Home() {
         <section className="container">
           <PageTitle label="ABOUT THE PROJECT" title="MPMR гэж юу вэ?" text="Монголын PUBG Mobile тоглогчдын ур чадвар, тэмцээний амжилт, оноо болон чансааг нэг дор харуулах ranking платформ." />
           <div className="profile-stats">
-            <StatCard title="ТОГЛОГЧ" value={players.length} />
-            <StatCard title="БҮРТГЭСЭН ЯЛАЛТ" value={players.reduce((sum, p) => sum + Number(p.wins), 0)} />
-            <StatCard title="ТЭМЦЭЭН" value={tours.length} />
+            <StatCard title="MPMR-д Бүртгэгдсэн ТОГЛОГЧИД" value={players.length} />
+            <StatCard title="MPMR-д БҮРТГЭСЭН ЯЛАЛТ" value={players.reduce((sum, p) => sum + Number(p.wins), 0)} />
+            <StatCard title="MPMR-аас зохиосон ТЭМЦЭЭН" value={tours.length} />
           </div>
           <div className="news-card" style={{ marginTop: 20 }}>
             <p className="section-label">ОНООНЫ СИСТЕМ</p>
