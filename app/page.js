@@ -548,7 +548,7 @@ export default function Home() {
         <div className="player-rank">#{player.rank}<div><Trend player={player} /></div></div>
         <LevelBadge points={player.points} rank={player.rank} size={26} />
         <div className="player-info">
-          <button className={"player-name " + nameClass(player)} onClick={() => openPlayer(player)}>{player.name} <span>↗</span></button>
+          <button className={"player-name " + nameClass(player)} onClick={() => openPlayer(player)}>{player.name}</button>
           <p className="player-team">{player.team}</p>
           <div className="player-mini-stats">
             <span>W {player.wins}</span><span>L {player.losses}</span><span>{winRate(player)}% WR</span>
@@ -577,7 +577,7 @@ export default function Home() {
                   <tr key={player.name} className="ranking-row">
                     <td style={{ padding: 20, color: red, fontWeight: "bold" }}>#{player.rank}<Trend player={player} /></td>
                     <td style={{ padding: 12 }}>
-                      <button onClick={() => openPlayer(player)} className={"table-player-name " + nameClass(player)}>{player.name} →</button>
+                      <button onClick={() => openPlayer(player)} className={"table-player-name " + nameClass(player)}>{player.name}</button>
                     </td>
                     <td><LevelBadge points={player.points} rank={player.rank} /></td>
                     <td style={{ color: muted }}>{player.team}</td>
