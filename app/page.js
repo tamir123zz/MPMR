@@ -736,7 +736,7 @@ export default function Home() {
                   ? "MPMR PRO"
                   : getLevel(selectedPlayer.points) < 10
                     ? "LEVEL " + (getLevel(selectedPlayer.points) + 1) + " ХҮРТЭЛ " + ((getLevel(selectedPlayer.points) + 1) * LEVEL_STEP - Number(selectedPlayer.points)) + " ОНОО"
-                    : "АЛТАН RANK ХҮРТЭЛ " + (GOLD_POINTS - Number(selectedPlayer.points)) + " ОНОО"}
+                    : "MPMR PRO ХҮРТЭЛ " + (GOLD_POINTS - Number(selectedPlayer.points)) + " ОНОО"}
               </span>
             </div>
             {selectedPlayer.bio && <p style={{ color: "#ddd", lineHeight: 1.7 }}>{selectedPlayer.bio}</p>}
