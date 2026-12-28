@@ -22,6 +22,48 @@ const CONTACTS = [
   { label: "TIKTOK", url: "https://www.tiktok.com/@tamir927k" },
 ];
 
+// Level 1 = 100, Level 2 = 200 ... Level 10 = 1000, түүнээс дээш АЛТАН
+const LEVEL_STEP = 100;
+const GOLD_POINTS = 1100;
+const getLevel = (points) => Math.min(10, Math.max(1, Math.floor(Number(points) / LEVEL_STEP)));
+
+function LevelBadge({ points, size = 30 }) {
+  // Алтан тэмдэг: титэм + онь (crosshair)
+  if (Number(points) >= GOLD_POINTS) {
+    return (
+      <svg width={size * 1.15} height={size * 1.15} viewBox="0 0 48 48" role="img" aria-label="GOLD RANK" style={{ flexShrink: 0, filter: "drop-shadow(0 0 4px #ffc93c88)" }}>
+        <path d="M24 2 44 13v22L24 46 4 35V13Z" fill="#2a2108" stroke="#ffc93c" strokeWidth="3" />
+        <path d="M13 19l5 4 6-9 6 9 5-4-3 11H16Z" fill="#ffc93c" />
+        <g stroke="#ffe08a" strokeWidth="2" fill="none">
+          <circle cx="24" cy="36" r="4" />
+          <path d="M24 30v3M24 39v3M18 36h3M27 36h3" />
+        </g>
+      </svg>
+    );
+  }
+  const level = getLevel(points);
+  const color = level <= 4 ? "#ffffff" : level <= 8 ? "#4aa8ff" : "#e63946";
+  return (
+    <span
+      title={"LEVEL " + level}
+      style={{ display: "inline-flex", flexShrink: 0, alignItems: "center", justifyContent: "center", width: size, height: size, borderRadius: size / 4, border: "2px solid " + color, color, background: color + "22", fontWeight: 900, fontSize: size * 0.45 }}
+    >
+      {level}
+    </span>
+  );
+}
+
+// ▲ өссөн, ▼ буурсан
+function Trend({ player }) {
+  const diff = player.prevRank ? player.prevRank - player.rank : 0;
+  const color = diff > 0 ? "#65d68a" : diff < 0 ? "#e63946" : "#666";
+  return (
+    <span style={{ color, fontSize: 11, fontWeight: "bold", marginLeft: 6, whiteSpace: "nowrap" }}>
+      {diff > 0 ? "▲" + diff : diff < 0 ? "▼" + -diff : "–"}
+    </span>
+  );
+}
+
 const DEFAULT_PLAYERS = [
   { name: "OWARI", points: 9850, wins: 156, losses: 32, team: "OWARI", country: "MONGOLIA", tournaments: 24, gameId: "", bio: "MPMR TOP PLAYER" },
   { name: "TAMIR", points: 8720, wins: 134, losses: 45, team: "MPMR", country: "MONGOLIA", tournaments: 21, gameId: "", bio: "MPMR FOUNDER" },
@@ -61,7 +103,7 @@ const EMPTY_FORM = {
   name: "",
   team: "MONGOLIA",
   country: "MONGOLIA",
-  points: 1000,
+  points: 100,
   wins: 0,
   losses: 0,
   tournaments: 0,
@@ -262,6 +304,17 @@ export default function Home() {
 
     setSyncStatus("SAVING...");
 
+    // Байр өөрчлөгдсөн тоглогчийн өмнөх байрыг хадгална
+    const order = (list) =>
+      [...list].sort((a, b) => Number(b.points) - Number(a.points)).map((p) => p.name);
+    const before = order(players);
+    const after = order(nextPlayers);
+    nextPlayers = nextPlayers.map((p) => {
+      const old = before.indexOf(p.name);
+      if (old >= 0 && old !== after.indexOf(p.name)) return { ...p, prevRank: old + 1 };
+      return { ...p, prevRank: players.find((x) => x.name === p.name)?.prevRank };
+    });
+
     try {
       const rows = nextPlayers.map((p) => ({
         name: p.name,
@@ -445,7 +498,8 @@ export default function Home() {
   function PlayerCard({ player }) {
     return (
       <article className="player-card">
-        <div className="player-rank">#{player.rank}</div>
+        <div className="player-rank">#{player.rank}<div><Trend player={player} /></div></div>
+        <LevelBadge points={player.points} />
         <div className="player-info">
           <button className="player-name" onClick={() => openPlayer(player)}>{player.name} <span>↗</span></button>
           <p className="player-team">{player.team}</p>
@@ -468,16 +522,17 @@ export default function Home() {
             <table style={{ width: "100%", minWidth: 470, borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ color: muted, textAlign: "left" }}>
-                  <th style={{ padding: 18 }}>RANK</th><th>PLAYER</th><th>TEAM</th><th>POINTS</th>
+                  <th style={{ padding: 18 }}>RANK</th><th>PLAYER</th><th>LEVEL</th><th>TEAM</th><th>POINTS</th>
                 </tr>
               </thead>
               <tbody>
                 {data.map((player) => (
                   <tr key={player.name} className="ranking-row">
-                    <td style={{ padding: 20, color: red, fontWeight: "bold" }}>#{player.rank}</td>
+                    <td style={{ padding: 20, color: red, fontWeight: "bold" }}>#{player.rank}<Trend player={player} /></td>
                     <td style={{ padding: 12 }}>
                       <button onClick={() => openPlayer(player)} className="table-player-name">{player.name} →</button>
                     </td>
+                    <td><LevelBadge points={player.points} /></td>
                     <td style={{ color: muted }}>{player.team}</td>
                     <td style={{ fontWeight: "bold" }}>{Number(player.points).toLocaleString()}</td>
                   </tr>
@@ -673,7 +728,17 @@ export default function Home() {
             <h1 className="profile-name">{selectedPlayer.name}</h1>
             <p style={{ color: muted }}>{selectedPlayer.country} · {selectedPlayer.team}</p>
             <h2 style={{ color: red, fontSize: 38 }}>{Number(selectedPlayer.points).toLocaleString()} PTS</h2>
-            <p style={{ color: muted }}>CURRENT RANK #{selectedPlayer.rank}</p>
+            <p style={{ color: muted }}>CURRENT RANK #{selectedPlayer.rank}<Trend player={selectedPlayer} /></p>
+            <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+              <LevelBadge points={selectedPlayer.points} size={52} />
+              <span style={{ color: muted, fontSize: 12 }}>
+                {Number(selectedPlayer.points) >= GOLD_POINTS
+                  ? "АЛТАН RANK"
+                  : getLevel(selectedPlayer.points) < 10
+                    ? "LEVEL " + (getLevel(selectedPlayer.points) + 1) + " ХҮРТЭЛ " + ((getLevel(selectedPlayer.points) + 1) * LEVEL_STEP - Number(selectedPlayer.points)) + " ОНОО"
+                    : "АЛТАН RANK ХҮРТЭЛ " + (GOLD_POINTS - Number(selectedPlayer.points)) + " ОНОО"}
+              </span>
+            </div>
             {selectedPlayer.bio && <p style={{ color: "#ddd", lineHeight: 1.7 }}>{selectedPlayer.bio}</p>}
             {selectedPlayer.gameId && <p style={{ color: muted }}>PUBG ID: {selectedPlayer.gameId}</p>}
             <button className="red-button" style={{ marginTop: 15, marginRight: 10 }} onClick={() => sharePlayer(selectedPlayer.name)}>SHARE ↗</button>
