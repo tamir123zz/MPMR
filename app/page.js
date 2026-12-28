@@ -108,7 +108,6 @@ export default function Home() {
   const [fileKey, setFileKey] = useState(0);
   const [posting, setPosting] = useState(false);
 
-  const [light, setLight] = useState(false);
   const [adminTab, setAdminTab] = useState("players");
   const [items, setItems] = useState([]);
   const [tourForm, setTourForm] = useState({ name: "", date: "", players: "", mode: "", status: "UPCOMING" });
@@ -306,16 +305,6 @@ export default function Home() {
     const { error } = await supabase.from("mpmr_items").delete().eq("id", item.id);
     if (error) return alert("Алдаа: " + error.message);
     fetchItems();
-  }
-
-  // Dark / Light
-  useEffect(() => {
-    try { setLight(localStorage.getItem("mpmr-theme") === "light"); } catch {}
-  }, []);
-
-  function toggleTheme() {
-    setLight(!light);
-    try { localStorage.setItem("mpmr-theme", light ? "dark" : "light"); } catch {}
   }
 
   async function uploadPhoto(file) {
@@ -630,7 +619,7 @@ export default function Home() {
     );
 
   return (
-    <main className={light ? "mpmr light" : "mpmr"}>
+    <main className="mpmr">
       <style jsx global>{`
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
@@ -675,7 +664,6 @@ export default function Home() {
         .news-card, .tournament-card { background: #111; border: 1px solid #292929; padding: 24px; border-radius: 9px; margin-bottom: 15px; }
         .table-player-name { background: none; border: none; color: white; font-weight: bold; cursor: pointer; font-size: 15px; }
         .sync-pill { font-size: 9px; letter-spacing: 1px; color: #65d68a; border: 1px solid #234b32; background: #0d1b12; padding: 7px 9px; border-radius: 99px; }
-        .mpmr.light { filter: contrast(0.82); }
         .badge.gold { animation: glow 1.8s ease-in-out infinite; }
         @keyframes glow { 50% { filter: drop-shadow(0 0 11px #ffc93c); } }
         .bar { height: 8px; background: #262626; border-radius: 9px; overflow: hidden; margin: 6px 0 14px; }
@@ -731,7 +719,6 @@ export default function Home() {
         <button onClick={() => navigate("home")} className="brand"><span>M</span>PMR</button>
         <div className="nav-right">
           <span className="sync-pill">{syncStatus}</span>
-          <button onClick={toggleTheme} className="menu-toggle" aria-label="Dark / Light">{light ? "🌙" : "☀️"}</button>
           <button onClick={() => setMenuOpen(!menuOpen)} className="menu-toggle">{menuOpen ? "✕" : "☰"}</button>
         </div>
       </nav>
