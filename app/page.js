@@ -32,7 +32,7 @@ function LevelBadge({ points, size = 30, rank }) {
   if (!rank || rank > 3) return <Badge points={points} size={size} />;
   return (
     <span className={"frame f" + rank} style={{ width: size * 1.2, height: size * 1.2 }} title={"TOP " + rank}>
-      {rank === 1 && <span className="crown" style={{ fontSize: size * 0.42 }}>👑</span>}
+      <span className={"crown c" + rank} style={{ fontSize: size * 0.42 }}>{rank === 1 ? "👑" : "✦"}</span>
       <Badge points={points} size={size * 0.75} />
     </span>
   );
@@ -459,11 +459,14 @@ export default function Home() {
   }
 
 
+  // Том жижиг үсэг, зайг үл харгалзан ижил нэр хайна
+  const normName = (n) => String(n).toLowerCase().replace(/\s+/g, "");
+  const duplicate = players.find((p) => p.name !== editing && normName(p.name) === normName(form.name));
+
   async function savePlayer() {
     if (!form.name.trim()) return alert("PLAYER NAME REQUIRED");
     const newName = form.name.trim();
-    if (players.some((p) => p.name.toLowerCase() === newName.toLowerCase() && p.name !== editing))
-      return alert("PLAYER ALREADY EXISTS");
+    if (duplicate) return alert("'" + duplicate.name + "' нэртэй тоглогч аль хэдийн бүртгэгдсэн байна!");
     const num = (v) => Math.max(0, Number(v) || 0);
     const updated = {
       ...players.find((p) => p.name === editing),
@@ -682,16 +685,20 @@ export default function Home() {
         .admin-area[data-active="players"] [data-tab]:not([data-tab="players"]), .admin-area[data-active="match"] [data-tab]:not([data-tab="match"]), .admin-area[data-active="news"] [data-tab]:not([data-tab="news"]), .admin-area[data-active="tour"] [data-tab]:not([data-tab="tour"]), .admin-area[data-active="team"] [data-tab]:not([data-tab="team"]) { display: none; }
         .frame { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; isolation: isolate; border-radius: 50%; }
         .frame::before { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: -2; }
-        .frame::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: #0d0d0d; z-index: -1; }
+        .frame::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #0d0d0d; z-index: -1; }
         .f1::before { background: conic-gradient(#ffd700, #fff6b0, #ff8c00, #ffd700, #fff6b0, #ff8c00, #ffd700); animation: spin 2s linear infinite; }
         .f1 { box-shadow: 0 0 9px #ffd700, 0 0 15px #ff9d00aa; }
-        .f2::before { background: conic-gradient(#e8edf2, #7d8a99, #ffffff, #7d8a99, #e8edf2); animation: spin 4s linear infinite; }
-        .f2 { box-shadow: 0 0 7px #cfd8e3aa; }
-        .f3::before { background: conic-gradient(#cd7f32, #7a4517, #e8a262, #7a4517, #cd7f32); }
-        .f3 { box-shadow: 0 0 5px #cd7f3299; }
+        .f2::before { background: conic-gradient(#ffffff, #38c6ff, #0b4f8a, #ffffff, #38c6ff, #0b4f8a, #ffffff); animation: spin 2.8s linear infinite; }
+        .f2 { animation: pulse2 1.6s ease-in-out infinite; }
+        .f3::before { background: conic-gradient(#ffe0b5, #ff7a1a, #7a2e00, #ffe0b5, #ff7a1a, #7a2e00, #ffe0b5); animation: spin 3.6s linear infinite; }
+        .f3 { animation: pulse3 1.9s ease-in-out infinite; }
+        @keyframes pulse2 { 0%, 100% { box-shadow: 0 0 6px #38c6ff; } 50% { box-shadow: 0 0 14px #9fe4ff, 0 0 20px #38c6ff88; } }
+        @keyframes pulse3 { 0%, 100% { box-shadow: 0 0 5px #ff7a1a; } 50% { box-shadow: 0 0 12px #ffb066, 0 0 17px #ff7a1a77; } }
         .crown { position: absolute; top: -0.75em; left: 50%; translate: -50% 0; line-height: 1; filter: drop-shadow(0 0 5px #ffd700); }
+        .crown.c2 { color: #d9f4ff; filter: drop-shadow(0 0 4px #38c6ff) drop-shadow(0 0 2px #38c6ff); }
+        .crown.c3 { color: #ffd2a1; filter: drop-shadow(0 0 4px #ff7a1a) drop-shadow(0 0 2px #ff7a1a); }
         @keyframes spin { to { rotate: 360deg; } }
-        @media (prefers-reduced-motion: reduce) { .frame::before { animation: none !important; } }
+        @media (prefers-reduced-motion: reduce) { .frame, .frame::before { animation: none !important; } }
         .contact-card { display: flex; align-items: center; gap: 16px; padding: 22px; border-radius: 12px; border: 1px solid #3a1a1f; background: linear-gradient(130deg, #2a1015, #111 60%); color: white; text-decoration: none; transition: translate 0.2s, border-color 0.2s; }
         .contact-card:hover { translate: 0 -4px; border-color: #e63946; }
         .contact-icon { width: 52px; height: 52px; flex-shrink: 0; border-radius: 14px; background: #e63946; display: flex; align-items: center; justify-content: center; font-size: 26px; }
@@ -926,7 +933,13 @@ export default function Home() {
                 <label className="admin-label">PLAYER PROFILE DESCRIPTION / ACHIEVEMENTS</label>
                 <textarea className="admin-input" rows={4} value={form.bio} onChange={(e) => setForm({ ...form, bio: e.target.value })} placeholder="PLAYER INFORMATION / ACHIEVEMENTS" />
               </div>
-              <button className="red-button full" onClick={savePlayer} disabled={posting}>{editing ? "SAVE PROFILE CHANGES" : "ADD PLAYER +"}</button>
+              {duplicate && (
+                <p className="full" style={{ color: "#ff5563", fontWeight: "bold", margin: 0 }}>
+                  ⚠️ {duplicate.name} нэртэй тоглогч аль хэдийн бүртгэгдсэн байна!{" "}
+                  <button className="secondary-button" onClick={() => editPlayer(duplicate)}>ТҮҮНИЙГ ЗАСАХ</button>
+                </p>
+              )}
+              <button className="red-button full" onClick={savePlayer} disabled={posting || Boolean(duplicate)} style={{ opacity: duplicate ? 0.4 : 1 }}>{editing ? "SAVE PROFILE CHANGES" : "ADD PLAYER +"}</button>
               {editing && <button className="secondary-button full" onClick={() => { setEditing(null); setForm(EMPTY_FORM); }}>CANCEL EDIT</button>}
             </div>
           </div>
