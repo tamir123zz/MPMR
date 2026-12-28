@@ -873,7 +873,7 @@ export default function Home() {
         <section className="container" style={{ paddingTop: 25, paddingBottom: 25 }}>
           <p className="section-label">{t("ЦЭС", "NAVIGATION")}</p>
           <div className="menu-grid">
-            {[[t("НҮҮР", "HOME"), "home"], [t("RANK", "RANK"), "rank"], [t("МЭДЭЭ", "NEWS"), "news"], [t("ТЭМЦЭЭН", "TOURNAMENT"), "tournament"], [t("БИДНИЙ ТУХАЙ", "ABOUT"), "about"], [t("ХОЛБОО БАРИХ", "CONTACT"), "contact"], [t("АДМИН", "ADMIN PANEL"), "adminLogin"]].map(([name, target]) => (
+            {[[t("НҮҮР", "HOME"), "home"], [t("RANK", "RANK"), "rank"], [t("МЭДЭЭ", "NEWS"), "news"], [t("ТЭМЦЭЭН", "TOURNAMENT"), "tournament"], [t("БИДНИЙ ТУХАЙ", "ABOUT"), "about"], [t("ХОЛБОО БАРИХ", "CONTACT"), "contact"], [t("БҮРТГҮҮЛЭХ", "REGISTER"), "register"], [t("АДМИН", "ADMIN PANEL"), "adminLogin"]].map(([name, target]) => (
               <button key={target} className="menu-button" onClick={() => navigate(target)}>{name} →</button>
             ))}
           </div>
@@ -1212,21 +1212,9 @@ export default function Home() {
         </section>
       )}
 
-      {page === "contact" && (
-        <section className="container">
-          <PageTitle label={t("MPMR ХОЛБОО", "MPMR CONTACT")} title={t("ХОЛБОО БАРИХ", "CONTACT")} text={t("Санал хүсэлт, тэмцээн, хамтран ажиллах талаар бидэнд бичээрэй.", "Write to us about feedback, tournaments or cooperation.")} />
-          <div className="contact-grid">
-            {CONTACTS.filter((c) => c.url).map((c) => (
-              <a key={c.label} className="contact-card" href={c.url} target="_blank" rel="noopener noreferrer">
-                <span className="contact-icon">{c.label === "INSTAGRAM" ? "📸" : c.label === "TIKTOK" ? "🎵" : "✉️"}</span>
-                <span style={{ flex: 1 }}>
-                  <b style={{ display: "block", letterSpacing: 2 }}>{c.label}</b>
-                  <span style={{ color: muted, fontSize: 13 }}>@{c.url.split("/").filter(Boolean).pop().replace("@", "")}</span>
-                </span>
-                <span style={{ color: red, fontSize: 22 }}>↗</span>
-              </a>
-            ))}
-          </div>
+      {page === "register" && (
+        <section className="container" style={{ maxWidth: 760 }}>
+          <PageTitle label="MPMR REGISTRATION" title={t("ШИНЭ ТОГЛОГЧООР БҮРТГҮҮЛЭХ", "REGISTER AS A PLAYER")} />
           <div className="news-card">
             <p className="section-label">{t("ШИНЭ ТОГЛОГЧИЙН БҮРТГЭЛ", "NEW PLAYER REGISTRATION")}</p>
             <p style={{ color: muted, lineHeight: 1.7 }}>💬 {t("Мэдээллээ бөглөж, зургаа хавсаргаад илгээнэ үү. Мэдээлэл сайт дээр ил харагдана.", "Fill in your details, attach a photo and send. This info will be public on the site.")}</p>
@@ -1245,6 +1233,24 @@ export default function Home() {
               {apply.photo && <img src={apply.photo} alt="" className="avatar" />}
               <button className="red-button full" disabled={sending} onClick={sendApply}>{t("ИЛГЭЭХ", "SEND")} ➤</button>
             </div>
+          </div>
+        </section>
+      )}
+
+      {page === "contact" && (
+        <section className="container">
+          <PageTitle label={t("MPMR ХОЛБОО", "MPMR CONTACT")} title={t("ХОЛБОО БАРИХ", "CONTACT")} text={t("Санал хүсэлт, тэмцээн, хамтран ажиллах талаар бидэнд бичээрэй.", "Write to us about feedback, tournaments or cooperation.")} />
+          <div className="contact-grid">
+            {CONTACTS.filter((c) => c.url).map((c) => (
+              <a key={c.label} className="contact-card" href={c.url} target="_blank" rel="noopener noreferrer">
+                <span className="contact-icon">{c.label === "INSTAGRAM" ? "📸" : c.label === "TIKTOK" ? "🎵" : "✉️"}</span>
+                <span style={{ flex: 1 }}>
+                  <b style={{ display: "block", letterSpacing: 2 }}>{c.label}</b>
+                  <span style={{ color: muted, fontSize: 13 }}>@{c.url.split("/").filter(Boolean).pop().replace("@", "")}</span>
+                </span>
+                <span style={{ color: red, fontSize: 22 }}>↗</span>
+              </a>
+            ))}
           </div>
           <p className="section-label">{t("ЮУНЫ ТАЛААР БИЧИХ ВЭ?", "WHAT CAN YOU WRITE ABOUT?")}</p>
           <div className="contact-grid">
