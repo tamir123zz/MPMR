@@ -1227,7 +1227,7 @@ export default function Home() {
                 <option value="female">{t("ЭМЭГТЭЙ", "FEMALE")}</option>
               </select>
               <textarea className="admin-input full" rows={3} maxLength={500} placeholder={t("Нэмж асуух зүйл (заавал биш)", "Questions or notes (optional)")} value={apply.note} onChange={(e) => setApply({ ...apply, note: e.target.value })} />
-              <label className="secondary-button full">📎 {t("ЗУРАГ ХАВСАРГАХ", "ATTACH PHOTO")}
+              <label className="secondary-button full">📎 {t("PROFILE ЗУРАГ ХАВСАРГАХ", "ATTACH PHOTO")}
                 <input type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files[0])} />
               </label>
               {apply.photo && <img src={apply.photo} alt="" className="avatar" />}
