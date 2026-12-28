@@ -139,7 +139,7 @@ export default function Home() {
   }
 
   // Шинэ тоглогчийн хүсэлт
-  const EMPTY_APPLY = { name: "", team: "", country: "MONGOLIA", gameId: "", tiktok: "", gender: "male", photo: "", note: "" };
+  const EMPTY_APPLY = { name: "", team: "", country: "MONGOLIA", gameId: "", tiktok: "", gender: "male", photo: "", note: "", bio: "" };
   const [apply, setApply] = useState(EMPTY_APPLY);
   const [sending, setSending] = useState(false);
   const [requests, setRequests] = useState([]);
@@ -207,7 +207,7 @@ export default function Home() {
         photo = supabase.storage.from("mpmr-news").getPublicUrl(path).data.publicUrl;
       }
       // Зөвхөн эдгээр талбарыг авна (оноог хэрэглэгч өөрөө тавьж чадахгүй)
-      const player = { ...EMPTY_FORM, name, team: text(d.team) || "MONGOLIA", country: text(d.country) || "MONGOLIA", gameId: text(d.gameId), tiktok: text(d.tiktok), gender: d.gender === "female" ? "female" : "male", photo };
+      const player = { ...EMPTY_FORM, name, team: text(d.team) || "MONGOLIA", country: text(d.country) || "MONGOLIA", gameId: text(d.gameId), tiktok: text(d.tiktok), bio: String(d.bio || "").trim().slice(0, 500), gender: d.gender === "female" ? "female" : "male", photo };
       if (await persistPlayers([...players, player])) {
         await removeRequest(req.id);
         setMessage(name + " профайл үүслээ");
@@ -1135,6 +1135,7 @@ export default function Home() {
                   <b>{r.data.name}</b> ({r.data.gender === "female" ? "ЭМ" : "ЭР"})<br />
                   TEAM: {r.data.team} · {r.data.country}<br />
                   ID: {r.data.gameId} · TIKTOK: {r.data.tiktok}<br />
+                  {r.data.bio && <div>INFO: {r.data.bio}</div>}
                   <span style={{ color: muted }}>{r.data.note}</span>
                 </div>
                 <button className="red-button" disabled={sending} onClick={() => approveRequest(r)}>ПРОФАЙЛ ҮҮСГЭХ</button>
@@ -1226,6 +1227,7 @@ export default function Home() {
                 <option value="male">{t("ЭРЭГТЭЙ", "MALE")}</option>
                 <option value="female">{t("ЭМЭГТЭЙ", "FEMALE")}</option>
               </select>
+              <textarea className="admin-input full" rows={4} maxLength={500} placeholder={t("PLAYER INFORMATION — өөрийн тухай, амжилтууд", "PLAYER INFORMATION — about you, achievements")} value={apply.bio} onChange={(e) => setApply({ ...apply, bio: e.target.value })} />
               <textarea className="admin-input full" rows={3} maxLength={500} placeholder={t("Нэмж асуух зүйл (заавал биш)", "Questions or notes (optional)")} value={apply.note} onChange={(e) => setApply({ ...apply, note: e.target.value })} />
               <label className="secondary-button full">📎 {t("PROFILE ЗУРАГ ХАВСАРГАХ", "ATTACH PHOTO")}
                 <input type="file" accept="image/*" hidden onChange={(e) => pickPhoto(e.target.files[0])} />
