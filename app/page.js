@@ -858,7 +858,7 @@ export default function Home() {
             <p className="section-label" style={{ marginTop: 24 }}>АМЖИЛТУУД</p>
             <div className="tabs" style={{ marginTop: 0 }}>
               {[
-                [selectedPlayer.rank === 1, "👑 #1 МОНГОЛ"],
+                [selectedPlayer.rank === 1, "👑 МОНГОЛИЙН #1"],
                 [selectedPlayer.rank <= 10, "🔥 TOP 10"],
                 [Number(selectedPlayer.wins) >= 50, "⚔️ 50+ ЯЛАЛТ"],
                 [Number(winRate(selectedPlayer)) >= 60, "🎯 60%+ WIN RATE"],
