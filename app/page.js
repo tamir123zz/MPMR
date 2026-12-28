@@ -31,9 +31,9 @@ const getLevel = (points) => Math.min(10, Math.max(1, Math.floor(Number(points) 
 function LevelBadge({ points, size = 30, rank }) {
   if (!rank || rank > 3) return <Badge points={points} size={size} />;
   return (
-    <span className={"frame f" + rank} style={{ width: size * 1.75, height: size * 1.75 }} title={"TOP " + rank}>
-      {rank === 1 && <span className="crown" style={{ fontSize: size * 0.6 }}>👑</span>}
-      <Badge points={points} size={size} />
+    <span className={"frame f" + rank} style={{ width: size * 1.2, height: size * 1.2 }} title={"TOP " + rank}>
+      {rank === 1 && <span className="crown" style={{ fontSize: size * 0.42 }}>👑</span>}
+      <Badge points={points} size={size * 0.75} />
     </span>
   );
 }
@@ -682,13 +682,13 @@ export default function Home() {
         .admin-area[data-active="players"] [data-tab]:not([data-tab="players"]), .admin-area[data-active="match"] [data-tab]:not([data-tab="match"]), .admin-area[data-active="news"] [data-tab]:not([data-tab="news"]), .admin-area[data-active="tour"] [data-tab]:not([data-tab="tour"]), .admin-area[data-active="team"] [data-tab]:not([data-tab="team"]) { display: none; }
         .frame { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; isolation: isolate; border-radius: 50%; }
         .frame::before { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: -2; }
-        .frame::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #0d0d0d; z-index: -1; }
+        .frame::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: #0d0d0d; z-index: -1; }
         .f1::before { background: conic-gradient(#ffd700, #fff6b0, #ff8c00, #ffd700, #fff6b0, #ff8c00, #ffd700); animation: spin 2s linear infinite; }
-        .f1 { box-shadow: 0 0 14px #ffd700, 0 0 28px #ff9d00aa; }
+        .f1 { box-shadow: 0 0 9px #ffd700, 0 0 15px #ff9d00aa; }
         .f2::before { background: conic-gradient(#e8edf2, #7d8a99, #ffffff, #7d8a99, #e8edf2); animation: spin 4s linear infinite; }
-        .f2 { box-shadow: 0 0 11px #cfd8e3aa; }
+        .f2 { box-shadow: 0 0 7px #cfd8e3aa; }
         .f3::before { background: conic-gradient(#cd7f32, #7a4517, #e8a262, #7a4517, #cd7f32); }
-        .f3 { box-shadow: 0 0 7px #cd7f3299; }
+        .f3 { box-shadow: 0 0 5px #cd7f3299; }
         .crown { position: absolute; top: -0.75em; left: 50%; translate: -50% 0; line-height: 1; filter: drop-shadow(0 0 5px #ffd700); }
         @keyframes spin { to { rotate: 360deg; } }
         @media (prefers-reduced-motion: reduce) { .frame::before { animation: none !important; } }
