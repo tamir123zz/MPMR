@@ -27,7 +27,18 @@ const LEVEL_STEP = 100;
 const GOLD_POINTS = 1100;
 const getLevel = (points) => Math.min(10, Math.max(1, Math.floor(Number(points) / LEVEL_STEP)));
 
-function LevelBadge({ points, size = 30 }) {
+// Top 3-ын нэмэлт хүрээ
+function LevelBadge({ points, size = 30, rank }) {
+  if (!rank || rank > 3) return <Badge points={points} size={size} />;
+  return (
+    <span className={"frame f" + rank} style={{ width: size * 1.75, height: size * 1.75 }} title={"TOP " + rank}>
+      {rank === 1 && <span className="crown" style={{ fontSize: size * 0.6 }}>👑</span>}
+      <Badge points={points} size={size} />
+    </span>
+  );
+}
+
+function Badge({ points, size = 30 }) {
   const gold = Number(points) >= GOLD_POINTS;
   const level = getLevel(points);
   const color = gold ? "#ffc93c" : level <= 4 ? "#ffffff" : level <= 8 ? "#4aa8ff" : "#e63946";
@@ -111,7 +122,6 @@ export default function Home() {
   const [adminTab, setAdminTab] = useState("players");
   const [items, setItems] = useState([]);
   const [tourForm, setTourForm] = useState({ name: "", date: "", players: "", mode: "", status: "UPCOMING" });
-  const [teamForm, setTeamForm] = useState({ name: "", role: "" });
 
   const [adminSearch, setAdminSearch] = useState("");
 
@@ -290,7 +300,6 @@ export default function Home() {
   }, [fetchItems]);
 
   const tours = items.filter((i) => i.kind === "tournament");
-  const team = items.filter((i) => i.kind === "admin");
 
   async function addItem(kind, data, reset) {
     if (!data.name.trim()) return alert("НЭР БИЧНЭ ҮҮ");
@@ -508,7 +517,7 @@ export default function Home() {
       wins: Number(p.wins) + (win ? 1 : 0),
       losses: Number(p.losses) + (win ? 0 : 1),
       history: [...(p.history || []), win ? "W" : "L"].slice(-10),
-      points: Math.max(0, Number(p.points) + (win ? 25 : -10)),
+      points: Math.max(0, Number(p.points) + (win ? 35 : -33)),
     } : p);
     if (await persistPlayers(next)) setMessage("MATCH RESULT SAVED — ALL VISITORS SYNCED");
     setMatchPlayer("");
@@ -533,7 +542,7 @@ export default function Home() {
     return (
       <article className="player-card">
         <div className="player-rank">#{player.rank}<div><Trend player={player} /></div></div>
-        <LevelBadge points={player.points} />
+        <LevelBadge points={player.points} rank={player.rank} size={26} />
         <div className="player-info">
           <button className={"player-name " + nameClass(player)} onClick={() => openPlayer(player)}>{player.name} <span>↗</span></button>
           <p className="player-team">{player.team}</p>
@@ -566,7 +575,7 @@ export default function Home() {
                     <td style={{ padding: 12 }}>
                       <button onClick={() => openPlayer(player)} className={"table-player-name " + nameClass(player)}>{player.name} →</button>
                     </td>
-                    <td><LevelBadge points={player.points} /></td>
+                    <td><LevelBadge points={player.points} rank={player.rank} /></td>
                     <td style={{ color: muted }}>{player.team}</td>
                     <td style={{ fontWeight: "bold" }}>{Number(player.points).toLocaleString()}</td>
                   </tr>
@@ -671,6 +680,22 @@ export default function Home() {
         .avatar { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; background: #1c1c1c; border: 3px solid #e63946; box-shadow: 0 0 18px #e6394688; }
         .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
         .admin-area[data-active="players"] [data-tab]:not([data-tab="players"]), .admin-area[data-active="match"] [data-tab]:not([data-tab="match"]), .admin-area[data-active="news"] [data-tab]:not([data-tab="news"]), .admin-area[data-active="tour"] [data-tab]:not([data-tab="tour"]), .admin-area[data-active="team"] [data-tab]:not([data-tab="team"]) { display: none; }
+        .frame { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; isolation: isolate; border-radius: 50%; }
+        .frame::before { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: -2; }
+        .frame::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #0d0d0d; z-index: -1; }
+        .f1::before { background: conic-gradient(#ffd700, #fff6b0, #ff8c00, #ffd700, #fff6b0, #ff8c00, #ffd700); animation: spin 2s linear infinite; }
+        .f1 { box-shadow: 0 0 14px #ffd700, 0 0 28px #ff9d00aa; }
+        .f2::before { background: conic-gradient(#e8edf2, #7d8a99, #ffffff, #7d8a99, #e8edf2); animation: spin 4s linear infinite; }
+        .f2 { box-shadow: 0 0 11px #cfd8e3aa; }
+        .f3::before { background: conic-gradient(#cd7f32, #7a4517, #e8a262, #7a4517, #cd7f32); }
+        .f3 { box-shadow: 0 0 7px #cd7f3299; }
+        .crown { position: absolute; top: -0.75em; left: 50%; translate: -50% 0; line-height: 1; filter: drop-shadow(0 0 5px #ffd700); }
+        @keyframes spin { to { rotate: 360deg; } }
+        @media (prefers-reduced-motion: reduce) { .frame::before { animation: none !important; } }
+        .contact-card { display: flex; align-items: center; gap: 16px; padding: 22px; border-radius: 12px; border: 1px solid #3a1a1f; background: linear-gradient(130deg, #2a1015, #111 60%); color: white; text-decoration: none; transition: translate 0.2s, border-color 0.2s; }
+        .contact-card:hover { translate: 0 -4px; border-color: #e63946; }
+        .contact-icon { width: 52px; height: 52px; flex-shrink: 0; border-radius: 14px; background: #e63946; display: flex; align-items: center; justify-content: center; font-size: 26px; }
+        .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 20px; }
         .glow { --c: #ff2b3d; --f: #ff8a00; text-shadow: 0 0 6px var(--c), 0 0 14px var(--c); }
         .glow.female { --c: #ff4fc3; --f: #ff9ad8; }
         .glow.flame { --hot: #fff1a8; --mid: #ff9d1f; animation: flame 0.9s ease-in-out infinite alternate; }
@@ -736,7 +761,7 @@ export default function Home() {
         <section className="container" style={{ paddingTop: 25, paddingBottom: 25 }}>
           <p className="section-label">NAVIGATION</p>
           <div className="menu-grid">
-            {[["HOME", "home"], ["RANK", "rank"], ["NEWS", "news"], ["TOURNAMENT", "tournament"], ["ADMINS", "admins"], ["ABOUT", "about"], ["CONTACT", "contact"], ["ADMIN PANEL", "adminLogin"]].map(([name, target]) => (
+            {[["HOME", "home"], ["RANK", "rank"], ["NEWS", "news"], ["TOURNAMENT", "tournament"], ["ABOUT", "about"], ["CONTACT", "contact"], ["ADMIN PANEL", "adminLogin"]].map(([name, target]) => (
               <button key={target} className="menu-button" onClick={() => navigate(target)}>{name} →</button>
             ))}
           </div>
@@ -790,7 +815,7 @@ export default function Home() {
               <span title={selectedPlayer.gender === "female" ? "ЭМЭГТЭЙ" : "ЭРЭГТЭЙ"} style={{ fontSize: 38, fontWeight: 900, color: selectedPlayer.gender === "female" ? "#ff4fc3" : "#ff2b3d" }}>
                 {selectedPlayer.gender === "female" ? "♀" : "♂"}
               </span>
-              <LevelBadge points={selectedPlayer.points} size={52} />
+              <LevelBadge points={selectedPlayer.points} rank={selectedPlayer.rank} size={52} />
             </div>
             <p style={{ color: muted }}>{selectedPlayer.country} · {selectedPlayer.team}</p>
             {selectedPlayer.rank <= 3 && <p style={{ color: "#ffc93c", fontWeight: 900 }}>★ TOP {selectedPlayer.rank} PLAYER</p>}
@@ -851,7 +876,7 @@ export default function Home() {
           <button onClick={() => { setAdmin(false); navigate("home"); }} style={buttonStyle}>LOG OUT</button>
           {message && <p style={{ color: "#65d68a", marginTop: 20 }}>{message}</p>}
           <div className="tabs">
-            {[["players", "👤 ТОГЛОГЧ"], ["match", "⚔️ MATCH"], ["news", "📰 МЭДЭЭ"], ["tour", "🏆 ТЭМЦЭЭН"], ["team", "🛡 АДМИН"]].map(([key, label]) => (
+            {[["players", "👤 ТОГЛОГЧ"], ["match", "⚔️ MATCH"], ["news", "📰 МЭДЭЭ"], ["tour", "🏆 ТЭМЦЭЭН"]].map(([key, label]) => (
               <button key={key} className={adminTab === key ? "red-button" : "secondary-button"} onClick={() => setAdminTab(key)}>{label}</button>
             ))}
           </div>
@@ -929,7 +954,7 @@ export default function Home() {
           <div className="admin-box" data-tab="match">
             <p className="section-label">MATCH MANAGEMENT</p>
             <h2>RECORD MATCH</h2>
-            <p style={{ color: muted, fontSize: 12 }}>Win: +25 points | Loss: -10 points</p>
+            <p style={{ color: muted, fontSize: 12 }}>Win: +35 points | Loss: -33 points</p>
             <div style={{ display: "grid", gap: 15, marginTop: 20 }}>
               <select className="admin-input" value={matchPlayer} onChange={(e) => setMatchPlayer(e.target.value)}>
                 <option value="">SELECT PLAYER</option>
@@ -982,20 +1007,6 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <div className="admin-box" data-tab="team">
-            <h2>АДМИН НЭМЭХ</h2>
-            <div className="admin-form">
-              <input className="admin-input" placeholder="НЭР" value={teamForm.name} onChange={(e) => setTeamForm({ ...teamForm, name: e.target.value })} />
-              <input className="admin-input" placeholder="ҮҮРЭГ" value={teamForm.role} onChange={(e) => setTeamForm({ ...teamForm, role: e.target.value })} />
-              <button className="red-button full" onClick={() => addItem("admin", teamForm, () => setTeamForm({ name: "", role: "" }))}>НЭМЭХ +</button>
-            </div>
-            {team.map((item) => (
-              <div className="admin-player" key={item.id}>
-                <span>{item.name} · {item.role}</span>
-                <button className="secondary-button" style={{ color: red }} onClick={() => removeItem(item)}>DELETE</button>
-              </div>
-            ))}
-          </div>
           <button data-tab="players" className="secondary-button" style={{ color: red, marginTop: 30 }} onClick={resetData}>RESET DEMO DATA</button>
         </section>
       )}
@@ -1023,21 +1034,6 @@ export default function Home() {
         </section>
       )}
 
-      {page === "admins" && (
-        <section className="container">
-          <PageTitle label="MPMR TEAM" title="ADMINISTRATORS" text="MPMR ranking системийг хөгжүүлж буй баг." />
-          <div className="menu-grid">
-            {team.map((item) => (
-              <article className="news-card" key={item.id}>
-                <p className="section-label">MPMR ADMIN</p>
-                <h2>{item.name}</h2>
-                <p style={{ color: muted }}>{item.role}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-      )}
-
       {page === "about" && (
         <section className="container">
           <PageTitle label="ABOUT THE PROJECT" title="MPMR гэж юу вэ?" text="Монголын PUBG Mobile тоглогчдын ур чадвар, тэмцээний амжилт, оноо болон чансааг нэг дор харуулах ranking платформ." />
@@ -1048,7 +1044,7 @@ export default function Home() {
           </div>
           <div className="news-card" style={{ marginTop: 20 }}>
             <p className="section-label">ОНООНЫ СИСТЕМ</p>
-            <p style={{ color: muted, lineHeight: 2 }}>Match ялбал +25, ялагдвал -10 оноо. Чансаа оноогоор автоматаар эрэмбэлэгдэнэ.</p>
+            <p style={{ color: muted, lineHeight: 2 }}>Match ялбал +35, ялагдвал -33 оноо. Чансаа оноогоор автоматаар эрэмбэлэгдэнэ.</p>
             {[["Level 1–4", "100–499 оноо", 100], ["Level 5–8", "500–899 оноо", 500], ["Level 9–10", "900–1099 оноо", 900], ["MPMR PRO", "1100+ оноо", 1100]].map(([label, range, pts]) => (
               <div key={label} style={{ display: "flex", alignItems: "center", gap: 14, marginTop: 14 }}>
                 <LevelBadge points={pts} size={36} />
@@ -1067,14 +1063,32 @@ export default function Home() {
 
       {page === "contact" && (
         <section className="container">
-          <PageTitle label="MPMR CONTACT" title="ХОЛБОО БАРИХ" text="Санал хүсэлт, тэмцээний талаар бидэнтэй холбогдоорой." />
-          {CONTACTS.every((c) => !c.url) && <p style={{ color: muted }}>Удахгүй.</p>}
-          <div className="menu-grid">
+          <PageTitle label="MPMR CONTACT" title="ХОЛБОО БАРИХ" text="Санал хүсэлт, тэмцээн, хамтран ажиллах талаар бидэнд бичээрэй." />
+          <div className="contact-grid">
             {CONTACTS.filter((c) => c.url).map((c) => (
-              <a key={c.label} className="menu-button" style={{ textDecoration: "none" }} href={c.url} target="_blank" rel="noopener noreferrer">
-                {c.label} →
+              <a key={c.label} className="contact-card" href={c.url} target="_blank" rel="noopener noreferrer">
+                <span className="contact-icon">{c.label === "INSTAGRAM" ? "📸" : c.label === "TIKTOK" ? "🎵" : "✉️"}</span>
+                <span style={{ flex: 1 }}>
+                  <b style={{ display: "block", letterSpacing: 2 }}>{c.label}</b>
+                  <span style={{ color: muted, fontSize: 13 }}>@{c.url.split("/").filter(Boolean).pop().replace("@", "")}</span>
+                </span>
+                <span style={{ color: red, fontSize: 22 }}>↗</span>
               </a>
             ))}
+          </div>
+          <p className="section-label">ЮУНЫ ТАЛААР БИЧИХ ВЭ?</p>
+          <div className="contact-grid">
+            {[["🏆", "Тэмцээн", "Тэмцээнд оролцох, бүртгүүлэх"], ["👤", "Профайл", "Нэрээ нэмүүлэх, мэдээллээ засуулах"], ["🤝", "Хамтын ажиллагаа", "Ивээн тэтгэх, хамтарч тэмцээн зохиох"]].map(([icon, title, text]) => (
+              <div key={title} className="news-card" style={{ marginBottom: 0 }}>
+                <span style={{ fontSize: 30 }}>{icon}</span>
+                <h3>{title}</h3>
+                <p style={{ color: muted, lineHeight: 1.7 }}>{text}</p>
+              </div>
+            ))}
+          </div>
+          <div className="news-card" style={{ textAlign: "center" }}>
+            <p className="section-label">FOUNDERS & DEVELOPERS</p>
+            <h2 style={{ letterSpacing: 5 }}>TAMIR <span style={{ color: red }}>×</span> OWARI</h2>
           </div>
         </section>
       )}
