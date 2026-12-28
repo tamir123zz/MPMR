@@ -690,7 +690,7 @@ export default function Home() {
             <div className="container" style={{ paddingTop: 80, paddingBottom: 80 }}>
               <p className="section-label">MONGOLIAN PUBG MOBILE</p>
               <h1 style={{ fontSize: "clamp(38px,8vw,78px)", lineHeight: 1.08, letterSpacing: -2 }}>
-                THE OFFICIAL<br /><span style={{ color: red }}>RANKING SYSTEM</span>
+                ONE NATION<br /><span style={{ color: red }}>ONE RANKING</span>
               </h1>
               <p className="page-description">Монголын PUBG Mobile тоглогчдын ур чадвар, амжилт, чансааг нэг дор.</p>
               <button className="red-button" style={{ marginTop: 20 }} onClick={() => navigate("rank")}>EXPLORE RANKINGS →</button>
