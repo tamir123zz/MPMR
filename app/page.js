@@ -19,7 +19,7 @@ const ADMIN_EMAIL = "misshankk@gmail.com";
 // ↓↓↓ ХОЛБОО БАРИХ: линкээ "" дотор бичнэ. Хоосон бол харагдахгүй ↓↓↓
 const CONTACTS = [
   { label: "INSTAGRAM", url: "https://www.instagram.com/tamiriushka" },
-  { label: "TIKTOK", url: "https://www.tiktok.com/@tamir927k" },
+  { label: "TIKTOK", url: "https://www.tiktok.com/@mpmr.ub.mn" },
 ];
 
 // Level 1 = 100, Level 2 = 200 ... Level 10 = 1000, түүнээс дээш АЛТАН
@@ -449,6 +449,21 @@ export default function Home() {
   }, [fetchItems]);
 
   const tours = items.filter((i) => i.kind === "tournament");
+  const mods = items.filter((i) => i.kind === "moderator");
+  const [modForm, setModForm] = useState({ name: "", tiktok: "" });
+  const [modId, setModId] = useState(null);
+  const tiktokName = (v) => String(v || "").trim().replace(/^.*@/, "").split(/[/?]/)[0];
+
+  async function saveMod() {
+    const data = { name: modForm.name.trim(), tiktok: tiktokName(modForm.tiktok) };
+    if (!data.name) return alert("НЭР БИЧНЭ ҮҮ");
+    const table = supabase.from("mpmr_items");
+    const { error } = modId ? await table.update({ data }).eq("id", modId) : await table.insert({ kind: "moderator", data });
+    if (error) return alert("Алдаа: " + error.message);
+    setModForm({ name: "", tiktok: "" });
+    setModId(null);
+    fetchItems();
+  }
 
   async function addItem(kind, data, reset) {
     if (!data.name.trim()) return alert("НЭР БИЧНЭ ҮҮ");
@@ -698,7 +713,7 @@ export default function Home() {
 
   function PlayerCard({ player }) {
     return (
-      <article className="player-card">
+      <article className="player-card" key={player.name}>
         <div className="player-rank">#{player.rank}<div><Trend player={player} /></div></div>
         <LevelBadge points={player.points} rank={player.rank} banned={player.banned} size={26} />
         <div className="player-info">
@@ -743,7 +758,7 @@ export default function Home() {
           </div>
         </div>
         <div className="mobile-ranking">
-          {data.map((player) => <PlayerCard key={player.name} player={player} />)}
+          {data.map((player) => PlayerCard({ player }))}
         </div>
       </>
     );
@@ -837,7 +852,8 @@ export default function Home() {
         .bar i { display: block; height: 100%; background: linear-gradient(90deg, #e63946, #ffc93c); }
         .avatar { width: 76px; height: 76px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 34px; font-weight: 900; background: #1c1c1c; border: 3px solid #e63946; box-shadow: 0 0 18px #e6394688; }
         .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
-        .admin-area[data-active="players"] [data-tab]:not([data-tab="players"]), .admin-area[data-active="match"] [data-tab]:not([data-tab="match"]), .admin-area[data-active="news"] [data-tab]:not([data-tab="news"]), .admin-area[data-active="tour"] [data-tab]:not([data-tab="tour"]), .admin-area[data-active="team"] [data-tab]:not([data-tab="team"]) { display: none; }
+        .admin-area[data-active="mod"] [data-tab]:not([data-tab="mod"]) { display: none; }
+        .admin-area[data-active="players"] [data-tab]:not([data-tab="players"]), .admin-area[data-active="match"] [data-tab]:not([data-tab="match"]), .admin-area[data-active="news"] [data-tab]:not([data-tab="news"]), .admin-area[data-active="tour"] [data-tab]:not([data-tab="tour"]), .admin-area[data-active="apply"] [data-tab]:not([data-tab="apply"]) { display: none; }
         .frame { position: relative; display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; isolation: isolate; border-radius: 50%; }
         .frame::before { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: -2; }
         .frame::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: #0d0d0d; z-index: -1; }
@@ -931,6 +947,30 @@ export default function Home() {
           .player-name { font-size: 12px; }
           .player-mini-stats { font-size: 9px; }
         }
+        ::selection { background: #ff2b3d; color: #fff; }
+        ::-webkit-scrollbar { width: 10px; }
+        ::-webkit-scrollbar-thumb { background: linear-gradient(#ff2b3d, #6d0b14); border-radius: 9px; }
+        .mpmr nav.navbar { background: #0b0b0bcc; backdrop-filter: blur(12px); border-bottom: 1px solid #e6394666; box-shadow: 0 4px 24px #e6394622; }
+        .hero { position: relative; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 80% 15%, #6b121d, transparent 55%), radial-gradient(ellipse at 0% 100%, #3b0a10, transparent 50%), #0a0607; }
+        .hero::before { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(#ff2b3d12 1px, transparent 1px) 0 0 / 44px 44px, linear-gradient(90deg, #ff2b3d12 1px, transparent 1px) 0 0 / 44px 44px; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); }
+        .embers { position: absolute; inset: 0; z-index: -1; pointer-events: none; container-type: size; }
+        .embers i { position: absolute; bottom: -12px; border-radius: 50%; background: #ff4655; box-shadow: 0 0 10px 2px #ff1f33aa; opacity: 0; animation: ember linear infinite; }
+        @keyframes ember { 15% { opacity: 0.9; } 50% { transform: translate(22px, -50cqh); } 100% { transform: translate(-14px, -105cqh); opacity: 0; } }
+        .section-label::before { content: ""; display: inline-block; width: 26px; height: 2px; background: #ff2b3d; box-shadow: 0 0 8px #ff2b3d; vertical-align: middle; margin-right: 10px; }
+        .red-button { background: linear-gradient(120deg, #ff3b4a, #a80f1e); box-shadow: 0 6px 20px #e6394655; }
+        .red-button:hover { translate: 0 -2px; }
+        .news-card, .tournament-card, .stat-card, .admin-box, .menu-button { background: linear-gradient(145deg, #1c1113, #0e0d0d 65%); border-color: #3a2024; }
+        .stat-card { border-top: 2px solid #e63946; }
+        .news-card, .tournament-card, .stat-card, .player-card, .menu-button { transition: translate 0.2s, border-color 0.2s, box-shadow 0.2s; }
+        .tournament-card:hover, .stat-card:hover, .player-card:hover, .menu-button:hover { translate: 0 -3px; border-color: #e63946; box-shadow: 0 8px 24px #e6394630; }
+        .podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-top: 30px; }
+        .step { flex: 1; min-width: 0; max-width: 220px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 6px; color: white; cursor: pointer; border: 1px solid #4a2228; border-radius: 14px 14px 4px 4px; background: linear-gradient(#2a1115, #0c0a0a); overflow-wrap: anywhere; }
+        .step small { color: #aaa; }
+        .step strong { font-size: 44px; opacity: 0.35; }
+        .s1 { order: 2; min-height: 290px; border-color: #ffd700; box-shadow: 0 0 26px #ffd70033; }
+        .s2 { order: 1; min-height: 250px; border-color: #7fd6ff; }
+        .s3 { order: 3; min-height: 225px; border-color: #ff8a3a; }
+        @media (prefers-reduced-motion: reduce) { .embers { display: none; } }
       `}</style>
 
       <nav className="navbar">
@@ -955,7 +995,7 @@ export default function Home() {
         <section className="container" style={{ paddingTop: 25, paddingBottom: 25 }}>
           <p className="section-label">{t("ЦЭС", "NAVIGATION")}</p>
           <div className="menu-grid">
-            {[[t("НҮҮР", "HOME"), "home"], [t("RANK", "RANK"), "rank"], [t("МЭДЭЭ", "NEWS"), "news"], [t("ТЭМЦЭЭН", "TOURNAMENT"), "tournament"], [t("БИДНИЙ ТУХАЙ", "ABOUT"), "about"], [t("ХОЛБОО БАРИХ", "CONTACT"), "contact"], [t("БҮРТГҮҮЛЭХ", "REGISTER"), "register"], [t("АДМИН", "ADMIN PANEL"), "adminLogin"]].map(([name, target]) => (
+            {[[t("НҮҮР", "HOME"), "home"], [t("RANK", "RANK"), "rank"], [t("МЭДЭЭ", "NEWS"), "news"], [t("ТЭМЦЭЭН", "TOURNAMENT"), "tournament"], [t("БИДНИЙ ТУХАЙ", "ABOUT"), "about"], [t("ХОЛБОО БАРИХ", "CONTACT"), "contact"], [t("БҮРТГҮҮЛЭХ", "REGISTER"), "register"], [t("МОДЕРАТОРУУД", "MODERATORS"), "mods"], [t("АДМИН", "ADMIN PANEL"), "adminLogin"]].map(([name, target]) => (
               <button key={target} className="menu-button" onClick={() => navigate(target)}>{name} →</button>
             ))}
           </div>
@@ -964,7 +1004,12 @@ export default function Home() {
 
       {page === "home" && (
         <>
-          <section style={{ background: "radial-gradient(ellipse at 80% 20%,#40151b,#151515 40%,#080808 80%)" }}>
+          <section className="hero">
+            <div className="embers" aria-hidden="true">
+              {Array.from({ length: 30 }, (_, i) => (
+                <i key={i} style={{ left: ((i * 37) % 100) + "%", width: 3 + (i % 4) * 2, height: 3 + (i % 4) * 2, animationDuration: 7 + (i % 6) * 2 + "s", animationDelay: -i * 0.9 + "s" }} />
+              ))}
+            </div>
             <div className="container" style={{ paddingTop: 80, paddingBottom: 80 }}>
               <p className="section-label">MONGOLIAN PUBG MOBILE</p>
               <h1 style={{ fontSize: "clamp(30px,6vw,66px)", lineHeight: 1.08, letterSpacing: -2 }}>
@@ -975,9 +1020,22 @@ export default function Home() {
             </div>
           </section>
           <section className="container">
+            <p className="section-label">{t("ШИЛДЭГ ГУРАВ", "TOP THREE")}</p>
+            <div className="podium">
+              {rankedPlayers.filter((p) => !p.banned).slice(0, 3).map((p, i) => (
+                <button key={p.name} className={"step s" + (i + 1)} onClick={() => openPlayer(p)}>
+                  {p.photo ? <img src={p.photo} alt="" className="avatar" /> : <span className="avatar">{p.name[0].toUpperCase()}</span>}
+                  <b className={nameClass(p)}>{p.name}</b>
+                  <small>{Number(p.points).toLocaleString()} {t("ОНОО", "PTS")}</small>
+                  <strong>{i + 1}</strong>
+                </button>
+              ))}
+            </div>
+          </section>
+          <section className="container">
             <p className="section-label">{t("LEADERBOARD", "LEADERBOARD")}</p>
             <h2 style={{ fontSize: 32 }}>{t("TOP 10", "TOP 10 PLAYERS")}</h2>
-            <RankingTable data={rankedPlayers.slice(0, 10)} />
+            {RankingTable({ data: rankedPlayers.slice(0, 10) })}
             <button onClick={() => navigate("rank")} style={{ ...buttonStyle, marginTop: 20 }}>{t("БҮХ ТОГЛОГЧ →", "VIEW ALL PLAYERS →")}</button>
           </section>
           <section className="container" style={{ background: "#101010" }}>
@@ -993,7 +1051,7 @@ export default function Home() {
         <section className="container">
           <PageTitle label={t("MPMR ЧАНСАА", "MPMR RANKING")} title={t("ТОГЛОГЧДЫН ЧАНСАА", "PLAYER RANKINGS")} text={t("Монголын PUBG Mobile тоглогчдын нэгдсэн чансаа.", "Unified ranking of Mongolian PUBG Mobile players.")} />
           <input style={inputStyle} placeholder={t("ТОГЛОГЧ ХАЙХ...", "SEARCH PLAYER...")} value={search} onChange={(e) => setSearch(e.target.value)} />
-          <div style={{ marginTop: 25 }}><RankingTable data={filteredPlayers} /></div>
+          <div style={{ marginTop: 25 }}>{RankingTable({ data: filteredPlayers })}</div>
           <p style={{ color: "#555", fontSize: 11, marginTop: 25 }}>{t("RANK ОНООГООР АВТОМАТААР БОДОГДОНО", "RANK AUTOMATICALLY CALCULATED BY POINTS")}</p>
         </section>
       )}
@@ -1071,7 +1129,7 @@ export default function Home() {
           <button onClick={() => { setAdmin(false); navigate("home"); }} style={buttonStyle}>LOG OUT</button>
           {message && <p style={{ color: "#65d68a", marginTop: 20 }}>{message}</p>}
           <div className="tabs">
-            {[["players", "👤 ТОГЛОГЧ"], ["match", "⚔️ MATCH"], ["news", "📰 МЭДЭЭ"], ["tour", "🏆 ТЭМЦЭЭН"], ["apply", "📥 ХҮСЭЛТ (" + requests.length + ")"]].map(([key, label]) => (
+            {[["players", "👤 ТОГЛОГЧ"], ["match", "⚔️ MATCH"], ["news", "📰 МЭДЭЭ"], ["tour", "🏆 ТЭМЦЭЭН"], ["mod", "🛡 MODERATOR"], ["apply", "📥 ХҮСЭЛТ (" + requests.length + ")"]].map(([key, label]) => (
               <button key={key} className={adminTab === key ? "red-button" : "secondary-button"} onClick={() => setAdminTab(key)}>{label}</button>
             ))}
           </div>
@@ -1209,7 +1267,25 @@ export default function Home() {
               </div>
             ))}
           </div>
-<div className="admin-box" data-tab="apply">
+<div className="admin-box" data-tab="mod">
+            <h2>{modId ? "МОДЕРАТОР ЗАСАХ" : "МОДЕРАТОР НЭМЭХ"}</h2>
+            <div className="admin-form">
+              <input className="admin-input" placeholder="НЭР" value={modForm.name} onChange={(e) => setModForm({ ...modForm, name: e.target.value })} />
+              <input className="admin-input" placeholder="TIKTOK USERNAME" value={modForm.tiktok} onChange={(e) => setModForm({ ...modForm, tiktok: e.target.value })} />
+              <button className="red-button full" onClick={saveMod}>{modId ? "ХАДГАЛАХ" : "НЭМЭХ +"}</button>
+              {modId && <button className="secondary-button full" onClick={() => { setModId(null); setModForm({ name: "", tiktok: "" }); }}>БОЛИХ</button>}
+            </div>
+            {mods.map((m) => (
+              <div className="admin-player" key={m.id}>
+                <span>{m.name}{m.tiktok && " · @" + m.tiktok}</span>
+                <div className="admin-player-actions">
+                  <button className="secondary-button" onClick={() => { setModId(m.id); setModForm({ name: m.name, tiktok: m.tiktok || "" }); }}>EDIT</button>
+                  <button className="secondary-button" style={{ color: red }} onClick={() => removeItem(m)}>DELETE</button>
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="admin-box" data-tab="apply">
             <h2>ШИНЭ ТОГЛОГЧИЙН ХҮСЭЛТ</h2>
             {requests.length === 0 && <p style={{ color: muted }}>Хүсэлт алга.</p>}
             {requests.map((r) => (
@@ -1340,6 +1416,28 @@ export default function Home() {
               {apply.photo && <img src={apply.photo} alt="" className="avatar" />}
               <button className="red-button full" disabled={sending} onClick={sendApply}>{t("ИЛГЭЭХ", "SEND")} ➤</button>
             </div>
+          </div>
+        </section>
+      )}
+
+      {page === "mods" && (
+        <section className="container">
+          <PageTitle label="MPMR TEAM" title={t("МОДЕРАТОРУУД", "MODERATORS")} text={t("MPMR-ийг хамт хөтөлдөг баг. Дарж TikTok профайл руу нь орно уу.", "The team that runs MPMR. Tap to open their TikTok.")} />
+          {mods.length === 0 && <p style={{ color: muted }}>{t("Удахгүй.", "Coming soon.")}</p>}
+          <div className="contact-grid">
+            {mods.map((m) => {
+              const Card = m.tiktok ? "a" : "div";
+              return (
+                <Card key={m.id} className="contact-card" {...(m.tiktok && { href: "https://www.tiktok.com/@" + encodeURIComponent(m.tiktok), target: "_blank", rel: "noopener noreferrer" })}>
+                  <span className="contact-icon">🛡</span>
+                  <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
+                    <b style={{ display: "block", letterSpacing: 2 }}>{m.name}</b>
+                    {m.tiktok && <span style={{ color: muted, fontSize: 13 }}>TikTok @{m.tiktok}</span>}
+                  </span>
+                  {m.tiktok && <span style={{ color: red, fontSize: 22 }}>↗</span>}
+                </Card>
+              );
+            })}
           </div>
         </section>
       )}
