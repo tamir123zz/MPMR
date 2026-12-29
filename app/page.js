@@ -37,6 +37,26 @@ function BanIcon({ size = 30 }) {
   );
 }
 
+// Дурсгалын далавч
+function Wing({ flip }) {
+  return (
+    <span className={flip ? "wing right" : "wing left"} aria-hidden="true">
+      <svg viewBox="0 0 120 90" width="100%" style={{ transform: flip ? "scaleX(-1)" : "none" }}>
+        <g fill="url(#wg)" stroke="#fff" strokeOpacity="0.5" strokeWidth="0.6">
+          <path d="M118 52C90 10 50 2 4 6c22 8 34 14 44 24C34 27 22 28 10 32c20 4 32 10 42 18-13-1-23 1-32 7 20 0 32 5 43 13-9 0-16 3-22 8 26 4 56-4 77-26Z" />
+          <path d="M112 50C92 24 66 16 34 14c18 8 30 17 38 28M108 54C90 38 70 34 48 34M104 58C88 52 74 51 60 53" fill="none" />
+        </g>
+        <defs>
+          <linearGradient id="wg" x1="1" x2="0">
+            <stop offset="0" stopColor="#fff6d5" />
+            <stop offset="1" stopColor="#ffffff" stopOpacity="0.15" />
+          </linearGradient>
+        </defs>
+      </svg>
+    </span>
+  );
+}
+
 // Top 3-ын нэмэлт хүрээ
 function LevelBadge({ points, size = 30, rank, banned }) {
   if (banned) return <BanIcon size={size} />;
@@ -228,6 +248,30 @@ export default function Home() {
     } finally {
       setSending(false);
     }
+  }
+
+  // Дурсгалын лаа
+  const [candles, setCandles] = useState(0);
+  const [lit, setLit] = useState(false);
+  const fetchCandles = useCallback(async () => {
+    if (!supabase) return;
+    const { count, error } = await supabase.from("mpmr_candles").select("*", { count: "exact", head: true });
+    if (!error) setCandles(count || 0);
+  }, []);
+  useEffect(() => {
+    fetchCandles();
+    try { setLit(localStorage.getItem("mpmr-candle") === "1"); } catch {}
+  }, [fetchCandles]);
+  async function lightCandle() {
+    if (lit || !supabase) return;
+    setLit(true);
+    const { error } = await supabase.from("mpmr_candles").insert({});
+    if (error) {
+      setLit(false);
+      return alert(t("Лаа асааж чадсангүй. Дахин оролдоно уу.", "Could not light the candle. Please try again."));
+    }
+    try { localStorage.setItem("mpmr-candle", "1"); } catch {}
+    fetchCandles();
   }
 
   const red = "#e63946";
@@ -824,6 +868,26 @@ export default function Home() {
         .contact-card:hover { translate: 0 -4px; border-color: #e63946; }
         .contact-icon { width: 52px; height: 52px; flex-shrink: 0; border-radius: 14px; background: #e63946; display: flex; align-items: center; justify-content: center; font-size: 26px; }
         .contact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; margin-bottom: 20px; }
+        .memorial { position: relative; overflow: hidden; text-align: center; padding: 40px 16px; margin: 10px 0 20px; border-radius: 16px; border: 1px solid #5a4a22; background: radial-gradient(ellipse at 50% 30%, #2b2414, #0b0b0b 70%); box-shadow: 0 0 30px #ffd77a22; }
+        .memorial-label { color: #d9c48a; letter-spacing: 4px; font-size: 11px; }
+        .wings { display: flex; align-items: center; justify-content: center; }
+        .wings h2 { margin: 0 -8px; z-index: 1; font-size: clamp(30px, 8vw, 62px); letter-spacing: 5px; color: #fffaf0; text-shadow: 0 0 12px #ffe3a0, 0 0 30px #ffd77a88; }
+        .wing { width: clamp(80px, 24vw, 220px); flex-shrink: 1; filter: drop-shadow(0 0 9px #ffeab088); }
+        .wing.left { transform-origin: 100% 60%; animation: flapL 4s ease-in-out infinite; }
+        .wing.right { transform-origin: 0 60%; animation: flapR 4s ease-in-out infinite; }
+        @keyframes flapL { 50% { rotate: 11deg; scale: 0.95 1.04; } }
+        @keyframes flapR { 50% { rotate: -11deg; scale: 0.95 1.04; } }
+        .memorial-date { color: #b9a878; font-size: 13px; }
+        .memorial-text { color: #e8e2d0; max-width: 520px; margin: 18px auto; line-height: 1.9; }
+        .candle { position: relative; width: 14px; height: 38px; margin: 34px auto 18px; border-radius: 3px; background: linear-gradient(#fff6e0, #cdbb92); }
+        .candle b { position: absolute; left: 2px; bottom: 100%; width: 10px; height: 18px; border-radius: 50% 50% 45% 45%; opacity: 0; }
+        .candle.on b { opacity: 1; background: radial-gradient(circle at 50% 70%, #fff, #ffd45a 45%, #ff7a00); box-shadow: 0 0 18px 7px #ffb34788; animation: flicker 1.1s ease-in-out infinite alternate; }
+        @keyframes flicker { to { scale: 0.9 1.15; rotate: 3deg; } }
+        .memorial-button { background: none; border: 1px solid #d9c48a; color: #f3e6bd; border-radius: 99px; padding: 12px 22px; cursor: pointer; }
+        .memorial-button:disabled { opacity: 0.7; cursor: default; }
+        .spark { position: absolute; bottom: 0; width: 4px; height: 4px; border-radius: 50%; background: #ffe9b0; box-shadow: 0 0 8px #ffe9b0; opacity: 0; animation: rise 7s linear infinite; pointer-events: none; }
+        @keyframes rise { 20% { opacity: 0.8; } 100% { translate: 0 -420px; opacity: 0; } }
+        @media (prefers-reduced-motion: reduce) { .wing, .spark, .candle b { animation: none !important; } }
         .banned { opacity: 0.55; text-decoration: line-through; }
         .glow { --c: #ff2b3d; --f: #ff8a00; text-shadow: 0 0 6px var(--c), 0 0 14px var(--c); }
         .glow.female { --c: #ff4fc3; --f: #ff9ad8; }
@@ -1193,6 +1257,20 @@ export default function Home() {
       {page === "about" && (
         <section className="container">
           <PageTitle label={t("ТӨСЛИЙН ТУХАЙ", "ABOUT THE PROJECT")} title={t("MPMR гэж юу вэ?", "What is MPMR?")} text={t("Монголын PUBG Mobile тоглогчдын ур чадвар, тэмцээний амжилт, оноо болон чансааг нэг дор харуулах ranking платформ.", "A ranking platform showing the skills, tournament results, points and ranks of Mongolian PUBG Mobile players.")} />
+          <div className="memorial">
+            {[8, 22, 37, 55, 68, 80, 92].map((x, n) => <i key={x} className="spark" style={{ left: x + "%", animationDelay: n * 0.9 + "s" }} />)}
+            <p className="memorial-label">{t("ҮҮРД ДУРСАН САНАНА", "FOREVER IN OUR MEMORY")}</p>
+            <div className="wings">
+              <Wing />
+              <h2>TAMIR</h2>
+              <Wing flip />
+            </div>
+            <p className="memorial-date">{t("10-р сарын 5", "October 5")}</p>
+            <p className="memorial-text">{t("Тэр бидний хамгийн чухал хүмүүсийн нэг байсан. Нэр нь, дурсамж нь MPMR дээр үүрд хамт байх болно.", "He was one of the most important people to us. His name and memory will stay with MPMR forever.")}</p>
+            <div className={lit ? "candle on" : "candle"} aria-hidden="true"><b /></div>
+            <button className="memorial-button" onClick={lightCandle} disabled={lit}>{lit ? t("Та лаа асаасан", "You lit a candle") : t("Дурсгалын лаа асаах", "Light a candle")}</button>
+            {candles > 0 && <p className="memorial-date">🕯 {candles} {t("лаа асаасан", "candles lit")}</p>}
+          </div>
           <div className="profile-stats">
             <StatCard title={t("MPMR-д Бүртгэгдсэн ТОГЛОГЧИД", "PLAYERS IN MPMR")} value={players.length} />
             <StatCard title={t("MPMR-аас зохиосон ТЭМЦЭЭН", "MPMR TOURNAMENTS")} value={tours.length} />
