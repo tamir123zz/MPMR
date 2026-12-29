@@ -58,12 +58,27 @@ function Wing({ flip }) {
 }
 
 // Модераторын тэмдэг: эргэдэг цагирагтай бамбай
-function ModIcon() {
+function ModIcon({ size = 34 }) {
   return (
-    <svg className="mod-icon" width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
+    <svg className="mod-icon" width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
       <circle className="ring" cx="24" cy="24" r="22" fill="none" stroke="#ffd24a" strokeWidth="2" strokeDasharray="10 7" />
       <path d="M24 8 37 13v10c0 9-6 15-13 18-7-3-13-9-13-18V13Z" fill="#e63946" stroke="#fff" strokeWidth="2" />
       <path className="star" d="m24 15 3 6 6 1-4.500 4 1 7-5.500-3-5.500 3 1-7-4.500-4 6-1Z" fill="#fff6b0" />
+    </svg>
+  );
+}
+
+// Админы тэмдэг: титэм, хоёр эргэдэг цагираг, цацраг
+function AdminIcon({ size = 128 }) {
+  return (
+    <svg className="mod-icon admin-icon" width={size} height={size} viewBox="0 0 96 96" aria-hidden="true">
+      <g className="ring" stroke="#ffd700" strokeWidth="2">
+        {Array.from({ length: 12 }, (_, i) => <path key={i} d="M48 1v9" transform={"rotate(" + i * 30 + " 48 48)"} />)}
+      </g>
+      <circle className="ring back" cx="48" cy="48" r="36" fill="none" stroke="#fff3a0" strokeWidth="2.5" strokeDasharray="18 8 4 8" />
+      <path d="M48 18 72 27v20c0 16-10 27-24 33-14-6-24-17-24-33V27Z" fill="#4a0a10" stroke="#ffd700" strokeWidth="3" />
+      <path className="star" d="m33 37 8 8 7-15 7 15 8-8-4 22H37Z" fill="#ffd700" />
+      <path d="M37 64h22" stroke="#fff6b0" strokeWidth="4" strokeLinecap="round" />
     </svg>
   );
 }
@@ -461,17 +476,17 @@ export default function Home() {
 
   const tours = items.filter((i) => i.kind === "tournament");
   const mods = items.filter((i) => i.kind === "moderator");
-  const [modForm, setModForm] = useState({ name: "", tiktok: "" });
+  const [modForm, setModForm] = useState({ name: "", tiktok: "", role: "moderator" });
   const [modId, setModId] = useState(null);
   const tiktokName = (v) => String(v || "").trim().replace(/^.*@/, "").split(/[/?]/)[0];
 
   async function saveMod() {
-    const data = { name: modForm.name.trim(), tiktok: tiktokName(modForm.tiktok) };
+    const data = { name: modForm.name.trim(), tiktok: tiktokName(modForm.tiktok), role: modForm.role };
     if (!data.name) return alert("НЭР БИЧНЭ ҮҮ");
     const table = supabase.from("mpmr_items");
     const { error } = modId ? await table.update({ data }).eq("id", modId) : await table.insert({ kind: "moderator", data });
     if (error) return alert("Алдаа: " + error.message);
-    setModForm({ name: "", tiktok: "" });
+    setModForm({ name: "", tiktok: "", role: "moderator" });
     setModId(null);
     fetchItems();
   }
@@ -1019,6 +1034,15 @@ export default function Home() {
         .mod-tag i { width: 7px; height: 7px; border-radius: 50%; background: #65d68a; box-shadow: 0 0 9px #65d68a; animation: sway 1s ease-in-out infinite alternate; }
         .mod-link { border: 1px solid #e63946; border-radius: 99px; padding: 8px 14px; font-size: 13px; overflow-wrap: anywhere; }
         @media (prefers-reduced-motion: reduce) { .fame, .step, .beam, .medal, .orb, .orb::before, .orb::after, .block::after, .mod-card, .mod-card::before, .mod-avatar, .mod-icon * { animation: none !important; } }
+        .mod-emblem { display: flex; align-items: center; justify-content: center; min-height: 130px; animation: float 2.5s ease-in-out infinite alternate; }
+        .mod-icon .ring.back { animation-direction: reverse; animation-duration: 4s; }
+        .admin-icon { filter: drop-shadow(0 0 10px #ffd700) drop-shadow(0 0 22px #ff8c00); }
+        .admin-icon .star { transform-origin: 48px 45px; }
+        .mod-card.boss { padding: 3px; box-shadow: 0 0 28px #ffd70055; }
+        .mod-card.boss::before { background: conic-gradient(#ffd700, #fff6b0, #ff8c00, #5a3b00, #ffd700, #fff6b0, #ff8c00, #5a3b00, #ffd700); animation-duration: 2.5s; }
+        .mod-card.boss .mod-inner { background: radial-gradient(ellipse at 50% 0, #4a3508, #0d0b08 68%); }
+        .mod-card.boss .mod-name { font-size: 24px; color: #fff3b0; text-shadow: 0 0 12px #ffb300; }
+        @media (prefers-reduced-motion: reduce) { .mod-emblem { animation: none !important; } }
         @media (prefers-reduced-motion: reduce) { .embers { display: none; } }
       `}</style>
 
@@ -1044,7 +1068,7 @@ export default function Home() {
         <section className="container" style={{ paddingTop: 25, paddingBottom: 25 }}>
           <p className="section-label">{t("ЦЭС", "NAVIGATION")}</p>
           <div className="menu-grid">
-            {[[t("НҮҮР", "HOME"), "home"], [t("RANK", "RANK"), "rank"], [t("МЭДЭЭ", "NEWS"), "news"], [t("ТЭМЦЭЭН", "TOURNAMENT"), "tournament"], [t("БИДНИЙ ТУХАЙ", "ABOUT"), "about"], [t("ХОЛБОО БАРИХ", "CONTACT"), "contact"], [t("БҮРТГҮҮЛЭХ", "REGISTER"), "register"], [t("МОДЕРАТОРУУД", "MODERATORS"), "mods"], [t("АДМИН", "ADMIN PANEL"), "adminLogin"]].map(([name, target]) => (
+            {[[t("НҮҮР", "HOME"), "home"], [t("RANK", "RANK"), "rank"], [t("МЭДЭЭ", "NEWS"), "news"], [t("ТЭМЦЭЭН", "TOURNAMENT"), "tournament"], [t("БИДНИЙ ТУХАЙ", "ABOUT"), "about"], [t("ХОЛБОО БАРИХ", "CONTACT"), "contact"], [t("БҮРТГҮҮЛЭХ", "REGISTER"), "register"], [t("ADMINS AND MODERATORS INFO", "ADMINS AND MODERATORS INFO"), "mods"], [t("АДМИН", "ADMIN PANEL"), "adminLogin"]].map(([name, target]) => (
               <button key={target} className="menu-button" onClick={() => navigate(target)}>{name} →</button>
             ))}
           </div>
@@ -1181,7 +1205,7 @@ export default function Home() {
           <button onClick={() => { setAdmin(false); navigate("home"); }} style={buttonStyle}>LOG OUT</button>
           {message && <p style={{ color: "#65d68a", marginTop: 20 }}>{message}</p>}
           <div className="tabs">
-            {[["players", "👤 ТОГЛОГЧ"], ["match", "⚔️ MATCH"], ["news", "📰 МЭДЭЭ"], ["tour", "🏆 ТЭМЦЭЭН"], ["mod", "🛡 MODERATOR"], ["apply", "📥 ХҮСЭЛТ (" + requests.length + ")"]].map(([key, label]) => (
+            {[["players", "👤 ТОГЛОГЧ"], ["match", "⚔️ MATCH"], ["news", "📰 МЭДЭЭ"], ["tour", "🏆 ТЭМЦЭЭН"], ["mod", "🛡 ADMIN / MOD"], ["apply", "📥 ХҮСЭЛТ (" + requests.length + ")"]].map(([key, label]) => (
               <button key={key} className={adminTab === key ? "red-button" : "secondary-button"} onClick={() => setAdminTab(key)}>{label}</button>
             ))}
           </div>
@@ -1320,18 +1344,22 @@ export default function Home() {
             ))}
           </div>
 <div className="admin-box" data-tab="mod">
-            <h2>{modId ? "МОДЕРАТОР ЗАСАХ" : "МОДЕРАТОР НЭМЭХ"}</h2>
+            <h2>{modId ? "ЗАСАХ" : "АДМИН / МОДЕРАТОР НЭМЭХ"}</h2>
             <div className="admin-form">
               <input className="admin-input" placeholder="НЭР" value={modForm.name} onChange={(e) => setModForm({ ...modForm, name: e.target.value })} />
               <input className="admin-input" placeholder="TIKTOK USERNAME" value={modForm.tiktok} onChange={(e) => setModForm({ ...modForm, tiktok: e.target.value })} />
+              <select className="admin-input full" value={modForm.role} onChange={(e) => setModForm({ ...modForm, role: e.target.value })}>
+                <option value="moderator">MODERATOR</option>
+                <option value="admin">ADMIN</option>
+              </select>
               <button className="red-button full" onClick={saveMod}>{modId ? "ХАДГАЛАХ" : "НЭМЭХ +"}</button>
-              {modId && <button className="secondary-button full" onClick={() => { setModId(null); setModForm({ name: "", tiktok: "" }); }}>БОЛИХ</button>}
+              {modId && <button className="secondary-button full" onClick={() => { setModId(null); setModForm({ name: "", tiktok: "", role: "moderator" }); }}>БОЛИХ</button>}
             </div>
             {mods.map((m) => (
               <div className="admin-player" key={m.id}>
-                <span>{m.name}{m.tiktok && " · @" + m.tiktok}</span>
+                <span>{m.role === "admin" ? "👑 " : "🛡 "}{m.name}{m.tiktok && " · @" + m.tiktok}</span>
                 <div className="admin-player-actions">
-                  <button className="secondary-button" onClick={() => { setModId(m.id); setModForm({ name: m.name, tiktok: m.tiktok || "" }); }}>EDIT</button>
+                  <button className="secondary-button" onClick={() => { setModId(m.id); setModForm({ name: m.name, tiktok: m.tiktok || "", role: m.role || "moderator" }); }}>EDIT</button>
                   <button className="secondary-button" style={{ color: red }} onClick={() => removeItem(m)}>DELETE</button>
                 </div>
               </div>
@@ -1474,17 +1502,17 @@ export default function Home() {
 
       {page === "mods" && (
         <section className="container">
-          <PageTitle label="MPMR TEAM" title={t("МОДЕРАТОРУУД", "MODERATORS")} text={t("MPMR-ийг хамт хөтөлдөг баг. Дарж TikTok профайл руу нь орно уу.", "The team that runs MPMR. Tap to open their TikTok.")} />
+          <PageTitle label="MPMR TEAM" title="ADMINS AND MODERATORS INFO" text={t("MPMR-ийг хамт хөтөлдөг баг. Дарж TikTok профайл руу нь орно уу.", "The team that runs MPMR. Tap to open their TikTok.")} />
           {mods.length === 0 && <p style={{ color: muted }}>{t("Удахгүй.", "Coming soon.")}</p>}
           <div className="mod-grid">
-            {mods.map((m, i) => {
+            {[...mods].sort((a, b) => (b.role === "admin") - (a.role === "admin")).map((m, i) => {
               const Card = m.tiktok ? "a" : "div";
               return (
-                <Card key={m.id} className="mod-card" style={{ animationDelay: i * 0.12 + "s" }} {...(m.tiktok && { href: "https://www.tiktok.com/@" + encodeURIComponent(m.tiktok), target: "_blank", rel: "noopener noreferrer" })}>
+                <Card key={m.id} className={m.role === "admin" ? "mod-card boss" : "mod-card"} style={{ animationDelay: i * 0.12 + "s" }} {...(m.tiktok && { href: "https://www.tiktok.com/@" + encodeURIComponent(m.tiktok), target: "_blank", rel: "noopener noreferrer" })}>
                   <span className="mod-inner">
-                    <span className="mod-avatar">{m.name[0].toUpperCase()}</span>
-                    <span className="mod-name">{m.name}<ModIcon /></span>
-                    <span className="mod-tag"><i />MPMR MODERATOR</span>
+                    <span className="mod-emblem">{m.role === "admin" ? <AdminIcon /> : <ModIcon size={92} />}</span>
+                    <span className="mod-name">{m.name}</span>
+                    <span className="mod-tag"><i />{m.role === "admin" ? "👑 MPMR ADMIN" : "MPMR MODERATOR"}</span>
                     {m.tiktok && <span className="mod-link">♪ @{m.tiktok} ↗</span>}
                   </span>
                 </Card>
