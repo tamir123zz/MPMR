@@ -1088,7 +1088,7 @@ export default function Home() {
             </div>
           </section>
           <section className="container">
-            <p className="section-label">{t("ШИЛДЭГ ГУРАВ", "TOP THREE")}</p>
+            <p className="section-label">{t("TOP 3", "TOP 3")}</p>
             <h2 className="fame">HALL OF FAME</h2>
             <div className="podium">
               {rankedPlayers.filter((p) => !p.banned).slice(0, 3).map((p, i) => (
