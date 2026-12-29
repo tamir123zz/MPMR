@@ -57,6 +57,17 @@ function Wing({ flip }) {
   );
 }
 
+// Модераторын тэмдэг: эргэдэг цагирагтай бамбай
+function ModIcon() {
+  return (
+    <svg className="mod-icon" width="34" height="34" viewBox="0 0 48 48" aria-hidden="true">
+      <circle className="ring" cx="24" cy="24" r="22" fill="none" stroke="#ffd24a" strokeWidth="2" strokeDasharray="10 7" />
+      <path d="M24 8 37 13v10c0 9-6 15-13 18-7-3-13-9-13-18V13Z" fill="#e63946" stroke="#fff" strokeWidth="2" />
+      <path className="star" d="m24 15 3 6 6 1-4.500 4 1 7-5.500-3-5.500 3 1-7-4.500-4 6-1Z" fill="#fff6b0" />
+    </svg>
+  );
+}
+
 // Top 3-ын нэмэлт хүрээ
 function LevelBadge({ points, size = 30, rank, banned }) {
   if (banned) return <BanIcon size={size} />;
@@ -802,6 +813,11 @@ export default function Home() {
 
   return (
     <main className="mpmr">
+      <div className="embers" aria-hidden="true">
+        {Array.from({ length: 45 }, (_, i) => (
+          <i key={i} style={{ left: ((i * 37) % 100) + "%", width: 3 + (i % 4) * 2, height: 3 + (i % 4) * 2, animationDuration: 9 + (i % 7) * 2 + "s", animationDelay: -i * 1.3 + "s" }} />
+        ))}
+      </div>
       <style jsx global>{`
         * { box-sizing: border-box; }
         html { scroll-behavior: smooth; }
@@ -953,9 +969,9 @@ export default function Home() {
         .mpmr nav.navbar { background: #0b0b0bcc; backdrop-filter: blur(12px); border-bottom: 1px solid #e6394666; box-shadow: 0 4px 24px #e6394622; }
         .hero { position: relative; overflow: hidden; isolation: isolate; background: radial-gradient(ellipse at 80% 15%, #6b121d, transparent 55%), radial-gradient(ellipse at 0% 100%, #3b0a10, transparent 50%), #0a0607; }
         .hero::before { content: ""; position: absolute; inset: 0; z-index: -2; background: linear-gradient(#ff2b3d12 1px, transparent 1px) 0 0 / 44px 44px, linear-gradient(90deg, #ff2b3d12 1px, transparent 1px) 0 0 / 44px 44px; -webkit-mask: linear-gradient(#000, transparent); mask: linear-gradient(#000, transparent); }
-        .embers { position: absolute; inset: 0; z-index: -1; pointer-events: none; container-type: size; }
+        .embers { position: fixed; inset: 0; z-index: 15; pointer-events: none; overflow: hidden; container-type: size; }
         .embers i { position: absolute; bottom: -12px; border-radius: 50%; background: #ff4655; box-shadow: 0 0 10px 2px #ff1f33aa; opacity: 0; animation: ember linear infinite; }
-        @keyframes ember { 15% { opacity: 0.9; } 50% { transform: translate(22px, -50cqh); } 100% { transform: translate(-14px, -105cqh); opacity: 0; } }
+        @keyframes ember { 15% { opacity: 0.65; } 50% { transform: translate(22px, -50cqh); } 100% { transform: translate(-14px, -105cqh); opacity: 0; } }
         .section-label::before { content: ""; display: inline-block; width: 26px; height: 2px; background: #ff2b3d; box-shadow: 0 0 8px #ff2b3d; vertical-align: middle; margin-right: 10px; }
         .red-button { background: linear-gradient(120deg, #ff3b4a, #a80f1e); box-shadow: 0 6px 20px #e6394655; }
         .red-button:hover { translate: 0 -2px; }
@@ -963,13 +979,46 @@ export default function Home() {
         .stat-card { border-top: 2px solid #e63946; }
         .news-card, .tournament-card, .stat-card, .player-card, .menu-button { transition: translate 0.2s, border-color 0.2s, box-shadow 0.2s; }
         .tournament-card:hover, .stat-card:hover, .player-card:hover, .menu-button:hover { translate: 0 -3px; border-color: #e63946; box-shadow: 0 8px 24px #e6394630; }
-        .podium { display: flex; align-items: flex-end; justify-content: center; gap: 8px; margin-top: 30px; }
-        .step { flex: 1; min-width: 0; max-width: 220px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 6px; color: white; cursor: pointer; border: 1px solid #4a2228; border-radius: 14px 14px 4px 4px; background: linear-gradient(#2a1115, #0c0a0a); overflow-wrap: anywhere; }
-        .step small { color: #aaa; }
-        .step strong { font-size: 44px; opacity: 0.35; }
-        .s1 { order: 2; min-height: 290px; border-color: #ffd700; box-shadow: 0 0 26px #ffd70033; }
-        .s2 { order: 1; min-height: 250px; border-color: #7fd6ff; }
-        .s3 { order: 3; min-height: 225px; border-color: #ff8a3a; }
+        .fame { text-align: center; font-size: clamp(28px, 6vw, 48px); letter-spacing: 6px; background: linear-gradient(100deg, #a9781c 30%, #fff6c4 50%, #a9781c 70%) 0 0 / 250% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: shine 3.5s linear infinite; }
+        @keyframes shine { to { background-position: -250% 0; } }
+        .podium { display: flex; align-items: flex-end; justify-content: center; gap: 6px; padding-top: 30px; }
+        .step { --m: #ffd700; position: relative; flex: 1; min-width: 0; max-width: 240px; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 0; background: none; border: none; color: white; cursor: pointer; overflow-wrap: anywhere; animation: rise-in 0.9s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+        .s1 { order: 2; animation-delay: 0.5s; }
+        .s2 { --m: #7fd6ff; order: 1; animation-delay: 0.25s; }
+        .s3 { --m: #ff8a3a; order: 3; }
+        @keyframes rise-in { from { opacity: 0; translate: 0 90px; scale: 0.8; } }
+        .beam { position: absolute; bottom: 0; left: 0; right: 0; height: 125%; pointer-events: none; background: linear-gradient(var(--m), transparent); clip-path: polygon(38% 0, 62% 0, 100% 100%, 0 100%); opacity: 0.12; animation: sway 3s ease-in-out infinite alternate; }
+        @keyframes sway { to { opacity: 0.28; } }
+        .medal { font-size: 30px; filter: drop-shadow(0 0 10px var(--m)); animation: float 2s ease-in-out infinite alternate; }
+        .s1 .medal { font-size: 46px; }
+        .orb { position: relative; display: flex; padding: 5px; border-radius: 50%; isolation: isolate; animation: float 3s ease-in-out infinite alternate; }
+        .orb::before { content: ""; position: absolute; inset: 0; border-radius: 50%; z-index: -1; background: conic-gradient(var(--m), transparent 30%, var(--m) 50%, transparent 80%, var(--m)); animation: spin 2.5s linear infinite; box-shadow: 0 0 25px var(--m); }
+        .orb .avatar { width: clamp(64px, 17vw, 96px); height: clamp(64px, 17vw, 96px); border-color: #0b0b0b; }
+        .s1 .orb .avatar { width: clamp(80px, 22vw, 130px); height: clamp(80px, 22vw, 130px); }
+        .s1 .orb::after { content: ""; position: absolute; inset: -30px; z-index: -2; border-radius: 50%; background: repeating-conic-gradient(#ffd70066 0deg 7deg, transparent 7deg 24deg); -webkit-mask: radial-gradient(#000 35%, transparent 70%); mask: radial-gradient(#000 35%, transparent 70%); animation: spin 14s linear infinite; }
+        @keyframes float { to { translate: 0 -9px; } }
+        .block { position: relative; overflow: hidden; width: 100%; height: 125px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-top: 4px solid var(--m); border-radius: 12px 12px 0 0; background: linear-gradient(#2a1518, #0b0909); box-shadow: 0 -6px 26px -8px var(--m); }
+        .s1 .block { height: 175px; }
+        .s3 .block { height: 100px; }
+        .block::after { content: ""; position: absolute; top: 0; bottom: 0; width: 40%; left: -60%; background: linear-gradient(100deg, transparent, #ffffff33, transparent); animation: sweep 3s ease-in-out infinite; }
+        @keyframes sweep { 60%, 100% { left: 130%; } }
+        .block strong { font-size: 38px; line-height: 1; color: var(--m); text-shadow: 0 0 14px var(--m); }
+        .block small { color: #aaa; font-size: 10px; }
+        .mod-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 20px; }
+        .mod-card { position: relative; overflow: hidden; isolation: isolate; display: block; padding: 2px; border-radius: 20px; color: white; text-decoration: none; animation: rise-in 0.7s ease both; transition: transform 0.25s, box-shadow 0.25s; }
+        .mod-card::before { content: ""; position: absolute; inset: -60%; z-index: -1; background: conic-gradient(#e63946, transparent 25%, #ffd24a 50%, transparent 75%, #e63946); animation: spin 4s linear infinite; }
+        .mod-card:hover { transform: translateY(-8px) scale(1.03); box-shadow: 0 14px 40px #e6394666; }
+        .mod-inner { display: flex; flex-direction: column; align-items: center; gap: 14px; height: 100%; padding: 30px 16px; border-radius: 18px; background: radial-gradient(ellipse at 50% 0, #3a1219, #0d0b0b 65%); text-align: center; }
+        .mod-avatar { width: 86px; height: 86px; display: flex; align-items: center; justify-content: center; font-size: 36px; font-weight: 900; clip-path: polygon(50% 0, 93% 25%, 93% 75%, 50% 100%, 7% 75%, 7% 25%); background: linear-gradient(135deg, #ff3b4a, #5c0710); animation: float 2.5s ease-in-out infinite alternate; }
+        .mod-name { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 20px; font-weight: 900; letter-spacing: 2px; overflow-wrap: anywhere; }
+        .mod-icon { flex-shrink: 0; filter: drop-shadow(0 0 6px #ffd24a); }
+        .mod-icon .ring { transform-origin: center; animation: spin 6s linear infinite; }
+        .mod-icon .star { transform-origin: 24px 24px; animation: pulse-star 1.3s ease-in-out infinite alternate; }
+        @keyframes pulse-star { to { scale: 1.2; } }
+        .mod-tag { display: flex; align-items: center; gap: 7px; font-size: 10px; letter-spacing: 3px; color: #ffd24a; }
+        .mod-tag i { width: 7px; height: 7px; border-radius: 50%; background: #65d68a; box-shadow: 0 0 9px #65d68a; animation: sway 1s ease-in-out infinite alternate; }
+        .mod-link { border: 1px solid #e63946; border-radius: 99px; padding: 8px 14px; font-size: 13px; overflow-wrap: anywhere; }
+        @media (prefers-reduced-motion: reduce) { .fame, .step, .beam, .medal, .orb, .orb::before, .orb::after, .block::after, .mod-card, .mod-card::before, .mod-avatar, .mod-icon * { animation: none !important; } }
         @media (prefers-reduced-motion: reduce) { .embers { display: none; } }
       `}</style>
 
@@ -1005,11 +1054,6 @@ export default function Home() {
       {page === "home" && (
         <>
           <section className="hero">
-            <div className="embers" aria-hidden="true">
-              {Array.from({ length: 30 }, (_, i) => (
-                <i key={i} style={{ left: ((i * 37) % 100) + "%", width: 3 + (i % 4) * 2, height: 3 + (i % 4) * 2, animationDuration: 7 + (i % 6) * 2 + "s", animationDelay: -i * 0.9 + "s" }} />
-              ))}
-            </div>
             <div className="container" style={{ paddingTop: 80, paddingBottom: 80 }}>
               <p className="section-label">MONGOLIAN PUBG MOBILE</p>
               <h1 style={{ fontSize: "clamp(30px,6vw,66px)", lineHeight: 1.08, letterSpacing: -2 }}>
@@ -1021,13 +1065,21 @@ export default function Home() {
           </section>
           <section className="container">
             <p className="section-label">{t("ШИЛДЭГ ГУРАВ", "TOP THREE")}</p>
+            <h2 className="fame">HALL OF FAME</h2>
             <div className="podium">
               {rankedPlayers.filter((p) => !p.banned).slice(0, 3).map((p, i) => (
                 <button key={p.name} className={"step s" + (i + 1)} onClick={() => openPlayer(p)}>
-                  {p.photo ? <img src={p.photo} alt="" className="avatar" /> : <span className="avatar">{p.name[0].toUpperCase()}</span>}
+                  <span className="beam" />
+                  <span className="medal">{["👑", "🥈", "🥉"][i]}</span>
+                  <span className="orb">
+                    {p.photo ? <img src={p.photo} alt="" className="avatar" /> : <span className="avatar">{p.name[0].toUpperCase()}</span>}
+                  </span>
                   <b className={nameClass(p)}>{p.name}</b>
-                  <small>{Number(p.points).toLocaleString()} {t("ОНОО", "PTS")}</small>
-                  <strong>{i + 1}</strong>
+                  <span className="block">
+                    <strong>{i + 1}</strong>
+                    <b>{Number(p.points).toLocaleString()}</b>
+                    <small>{t("ОНОО", "PTS")} · {winRate(p)}% WR</small>
+                  </span>
                 </button>
               ))}
             </div>
@@ -1424,17 +1476,17 @@ export default function Home() {
         <section className="container">
           <PageTitle label="MPMR TEAM" title={t("МОДЕРАТОРУУД", "MODERATORS")} text={t("MPMR-ийг хамт хөтөлдөг баг. Дарж TikTok профайл руу нь орно уу.", "The team that runs MPMR. Tap to open their TikTok.")} />
           {mods.length === 0 && <p style={{ color: muted }}>{t("Удахгүй.", "Coming soon.")}</p>}
-          <div className="contact-grid">
-            {mods.map((m) => {
+          <div className="mod-grid">
+            {mods.map((m, i) => {
               const Card = m.tiktok ? "a" : "div";
               return (
-                <Card key={m.id} className="contact-card" {...(m.tiktok && { href: "https://www.tiktok.com/@" + encodeURIComponent(m.tiktok), target: "_blank", rel: "noopener noreferrer" })}>
-                  <span className="contact-icon">🛡</span>
-                  <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>
-                    <b style={{ display: "block", letterSpacing: 2 }}>{m.name}</b>
-                    {m.tiktok && <span style={{ color: muted, fontSize: 13 }}>TikTok @{m.tiktok}</span>}
+                <Card key={m.id} className="mod-card" style={{ animationDelay: i * 0.12 + "s" }} {...(m.tiktok && { href: "https://www.tiktok.com/@" + encodeURIComponent(m.tiktok), target: "_blank", rel: "noopener noreferrer" })}>
+                  <span className="mod-inner">
+                    <span className="mod-avatar">{m.name[0].toUpperCase()}</span>
+                    <span className="mod-name">{m.name}<ModIcon /></span>
+                    <span className="mod-tag"><i />MPMR MODERATOR</span>
+                    {m.tiktok && <span className="mod-link">♪ @{m.tiktok} ↗</span>}
                   </span>
-                  {m.tiktok && <span style={{ color: red, fontSize: 22 }}>↗</span>}
                 </Card>
               );
             })}
