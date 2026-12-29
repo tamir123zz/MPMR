@@ -1259,7 +1259,7 @@ export default function Home() {
           <PageTitle label={t("ТӨСЛИЙН ТУХАЙ", "ABOUT THE PROJECT")} title={t("MPMR гэж юу вэ?", "What is MPMR?")} text={t("Монголын PUBG Mobile тоглогчдын ур чадвар, тэмцээний амжилт, оноо болон чансааг нэг дор харуулах ranking платформ.", "A ranking platform showing the skills, tournament results, points and ranks of Mongolian PUBG Mobile players.")} />
           <div className="memorial">
             {[8, 22, 37, 55, 68, 80, 92].map((x, n) => <i key={x} className="spark" style={{ left: x + "%", animationDelay: n * 0.9 + "s" }} />)}
-            <p className="memorial-label">{t("ҮҮРД ДУРСАН САНАНА", "FOREVER IN OUR MEMORY")}</p>
+            <p className="memorial-label">{t("REST IN PEACE", "REST IN PEACE")}</p>
             <div className="wings">
               <Wing />
               <h2>TAMIR</h2>
@@ -1268,8 +1268,8 @@ export default function Home() {
             <p className="memorial-date">{t("10-р сарын 5", "October 5")}</p>
             <p className="memorial-text">{t("Тэр бидний хамгийн чухал хүмүүсийн нэг байсан. Тэнгэрийн Хүү Тамир нь MPMR бидний зүрхэнд үүрд хамт байх болно.", "He was one of the most important people to us. His name and memory will stay with MPMR forever.")}</p>
             <div className={lit ? "candle on" : "candle"} aria-hidden="true"><b /></div>
-            <button className="memorial-button" onClick={lightCandle} disabled={lit}>{lit ? t("Та лаа асаасан", "You lit a candle") : t("Дурсгалын лаа асаах", "Light a candle")}</button>
-            {candles > 0 && <p className="memorial-date">🕯 {candles} {t("лаа асаасан", "candles lit")}</p>}
+            <button className="memorial-button" onClick={lightCandle} disabled={lit}>{lit ? t("Лаа асааж хүндэтгэл үзүүлсэнд баярлалаа", "Thank you for your RESPECT") : t("Дурсгалын лаа асаах", "Light a candle")}</button>
+            {candles > 0 && <p className="memorial-date">🕯 {candles} {t("лаа асаасаж хүндэтгэл үзүүлсэн байна", "candles lit")}</p>}
           </div>
           <div className="profile-stats">
             <StatCard title={t("MPMR-д Бүртгэгдсэн ТОГЛОГЧИД", "PLAYERS IN MPMR")} value={players.length} />
