@@ -1266,7 +1266,7 @@ export default function Home() {
               <Wing flip />
             </div>
             <p className="memorial-date">{t("2005-2026", "2005-2026")}</p>
-            <p className="memorial-text">{t("Тэр бидний хамгийн чухал хүмүүсийн нэг байсан. Тэнгэрийн Хүү Тамир нь MPMR бидний зүрхэнд үүрд хамт байх болно.", "He was one of the most important people to us. His name and memory will stay with MPMR forever.")}</p>
+            <p className="memorial-text">{t("Тэр бидний хамгийн чухал хүмүүсийн нэг байсан. Тэнгэрийн Хүү Тамир нь MPMR бидний зүрхэнд үүрд хамт байх болно.", "He was one of the most important people to us. His honor stays with MPMR forever.")}</p>
             <div className={lit ? "candle on" : "candle"} aria-hidden="true"><b /></div>
             <button className="memorial-button" onClick={lightCandle} disabled={lit}>{lit ? t("Лаа асааж хүндэтгэл үзүүлсэнд баярлалаа", "Thank you for your RESPECT") : t("Дурсгалын лаа асаах", "Light a candle")}</button>
             {candles > 0 && <p className="memorial-date">🕯 {candles} {t("Лаа асааж хүндэтгэл үзүүлсэн байна", "candles lit")}</p>}
