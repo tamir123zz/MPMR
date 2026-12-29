@@ -1323,7 +1323,7 @@ export default function Home() {
           <PageTitle label="MPMR REGISTRATION" title={t("ШИНЭ ТОГЛОГЧООР БҮРТГҮҮЛЭХ", "REGISTER AS A PLAYER")} />
           <div className="news-card">
             <p className="section-label">{t("ШИНЭ ТОГЛОГЧИЙН БҮРТГЭЛ", "NEW PLAYER REGISTRATION")}</p>
-            <p style={{ color: muted, lineHeight: 1.7 }}>💬 {t("Мэдээллээ бөглөж, зургаа хавсаргаад илгээнэ үү. Мэдээлэлийн ADMIN шалгаж APPROVE хийх болно.", "Fill in your details, attach a photo and send. This info will be public on the site.")}</p>
+            <p style={{ color: muted, lineHeight: 1.7 }}>💬 {t("Мэдээллээ бөглөж, зургаа хавсаргаад илгээнэ үү. Мэдээлэлийг ADMIN шалгаж APPROVE хийх болно.", "Fill in your details, attach a photo and send. This info will be public on the site.")}</p>
             <div className="admin-form">
               {[["name", "PLAYER NAME"], ["team", t("БАГ", "TEAM")], ["country", "COUNTRY"], ["gameId", "PUBG GAME ID"], ["tiktok", "TIKTOK USERNAME"]].map(([key, label]) => (
                 <input key={key} className="admin-input" placeholder={label} maxLength={40} value={apply[key]} onChange={(e) => setApply({ ...apply, [key]: e.target.value })} />
