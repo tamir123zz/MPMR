@@ -15,6 +15,8 @@ const supabase =
 
 // ↓↓↓ ЭНД Supabase дээр үүсгэсэн админ имэйлээ бич ↓↓↓
 const ADMIN_EMAIL = "misshankk@gmail.com";
+// Модераторын бүртгэл (нууц үгийг КОДОНД БИШ, Supabase дээр тохируулна)
+const MOD_EMAIL = "misshankk+mod@gmail.com";
 
 // ↓↓↓ ХОЛБОО БАРИХ: линкээ "" дотор бичнэ. Хоосон бол харагдахгүй ↓↓↓
 const CONTACTS = [
@@ -80,6 +82,63 @@ function AdminIcon({ size = 128 }) {
       <path className="star" d="m33 37 8 8 7-15 7 15 8-8-4 22H37Z" fill="#ffd700" />
       <path d="M37 64h22" stroke="#fff6b0" strokeWidth="4" strokeLinecap="round" />
     </svg>
+  );
+}
+
+// Дараагийн тэмцээн хүртэлх хугацаа
+function Countdown({ tour, label }) {
+  const [now, setNow] = useState(null);
+  useEffect(() => {
+    setNow(Date.now());
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  if (!tour || !now) return null;
+  const left = Math.max(0, Math.floor((new Date(tour.date + "T00:00:00") - now) / 1000));
+  const parts = [[Math.floor(left / 86400), "DAYS"], [Math.floor(left / 3600) % 24, "HRS"], [Math.floor(left / 60) % 60, "MIN"], [left % 60, "SEC"]];
+  return (
+    <section className="container">
+      <div className="count">
+        <p className="section-label">{label}</p>
+        <h2>{tour.name}</h2>
+        <div>{parts.map(([v, u]) => <span key={u}><b>{String(v).padStart(2, "0")}</b>{u}</span>)}</div>
+      </div>
+    </section>
+  );
+}
+
+// 1 vs 1 харьцуулалт
+function VsArena({ list, title }) {
+  const [a, setA] = useState("");
+  const [b, setB] = useState("");
+  const one = list.find((p) => p.name === a) || list[0];
+  const two = list.find((p) => p.name === b) || list[1];
+  if (!one || !two) return null;
+  const rate = (p) => Math.round((Number(p.wins) / Math.max(1, Number(p.wins) + Number(p.losses))) * 100);
+  const rows = [["POINTS", Number(one.points), Number(two.points)], ["WINS", Number(one.wins), Number(two.wins)], ["WIN RATE %", rate(one), rate(two)], ["TOURNAMENTS", Number(one.tournaments) || 0, Number(two.tournaments) || 0]];
+  const side = (p, set) => (
+    <div className="fighter">
+      {p.photo ? <img src={p.photo} alt="" className="avatar big" /> : <span className="avatar big">{p.name[0].toUpperCase()}</span>}
+      <select className="admin-input" value={p.name} onChange={(e) => set(e.target.value)}>
+        {list.map((x) => <option key={x.name}>{x.name}</option>)}
+      </select>
+    </div>
+  );
+  return (
+    <section className="container">
+      <p className="section-label">1 VS 1</p>
+      <h2 style={{ fontSize: 32 }}>{title}</h2>
+      <div className="arena">
+        <div className="fighters">{side(one, setA)}<strong>VS</strong>{side(two, setB)}</div>
+        {rows.map(([label, x, y]) => (
+          <div key={label} className="vs-row">
+            <b className={x >= y ? "win" : ""}>{x}</b>
+            <div><small>{label}</small><i><u style={{ width: (x + y ? (x / (x + y)) * 100 : 50) + "%" }} /></i></div>
+            <b className={y >= x ? "win" : ""}>{y}</b>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -182,6 +241,18 @@ export default function Home() {
   const [tourForm, setTourForm] = useState({ name: "", date: "", players: "", mode: "", status: "UPCOMING" });
 
   const [adminSearch, setAdminSearch] = useState("");
+  const [role, setRole] = useState("admin");
+  const [loginAs, setLoginAs] = useState("admin");
+  const [modPass, setModPass] = useState("");
+  const boss = role === "admin";
+
+  async function changeModPassword() {
+    if (modPass.length < 8) return alert("Нууц үг дор хаяж 8 тэмдэгт байна");
+    const { error } = await supabase.rpc("mpmr_set_mod_password", { new_password: modPass });
+    if (error) return alert("Алдаа: " + error.message);
+    setModPass("");
+    alert("Модераторын нууц үг солигдлоо. Хуучин нууц үг ажиллахгүй.");
+  }
 
   // Хэл: MN / EN
   const [lang, setLang] = useState("mn");
@@ -633,7 +704,7 @@ export default function Home() {
     }
 
     const { error } = await supabase.auth.signInWithPassword({
-      email: ADMIN_EMAIL,
+      email: loginAs === "admin" ? ADMIN_EMAIL : MOD_EMAIL,
       password: pin,
     });
 
@@ -642,6 +713,8 @@ export default function Home() {
       return;
     }
 
+    setRole(loginAs);
+    setAdminTab("players");
     setAdmin(true);
     setPage("admin");
     setPin("");
@@ -797,6 +870,7 @@ export default function Home() {
   function PageTitle({ label, title, text }) {
     return (
       <div className="page-heading">
+        <span className="ghost" aria-hidden="true">{label.replace("MPMR ", "")}</span>
         <p className="section-label">{label}</p>
         <h1 className="page-title">{title}</h1>
         {text && <p className="page-description">{text}</p>}
@@ -828,6 +902,7 @@ export default function Home() {
 
   return (
     <main className="mpmr">
+      <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Oswald:wght@500;700&display=swap" />
       <div className="embers" aria-hidden="true">
         {Array.from({ length: 45 }, (_, i) => (
           <i key={i} style={{ left: ((i * 37) % 100) + "%", width: 3 + (i % 4) * 2, height: 3 + (i % 4) * 2, animationDuration: 9 + (i % 7) * 2 + "s", animationDelay: -i * 1.3 + "s" }} />
@@ -1044,10 +1119,90 @@ export default function Home() {
         .mod-card.boss .mod-name { font-size: 24px; color: #fff3b0; text-shadow: 0 0 12px #ffb300; }
         @media (prefers-reduced-motion: reduce) { .mod-emblem { animation: none !important; } }
         @media (prefers-reduced-motion: reduce) { .embers { display: none; } }
+        .mpmr, .mpmr button, .mpmr input, .mpmr select, .mpmr textarea { font-family: Inter, Arial, sans-serif; }
+        .mpmr h1, .mpmr h2, .mpmr h3, .mpmr .brand, .mpmr .foot-brand { font-family: Oswald, Inter, sans-serif; text-transform: uppercase; }
+        .navlinks { display: none; gap: 4px; }
+        .navlinks button { background: none; border: none; border-bottom: 2px solid transparent; color: #aaa; padding: 10px 9px; font-size: 12px; font-weight: 800; cursor: pointer; }
+        .navlinks button:hover, .navlinks button.on { color: white; border-bottom-color: #ff2b3d; }
+        @media (min-width: 1200px) { .navlinks { display: flex; } }
+        .hero-grid { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 30px; padding-top: 90px; padding-bottom: 60px; }
+        .ghost-button { margin: 20px 0 0 12px; padding: 14px 22px; background: transparent; color: white; border: 1px solid #ffffff55; border-radius: 6px; font-weight: 800; cursor: pointer; }
+        .emblem { position: relative; width: min(300px, 70vw); aspect-ratio: 1; margin: auto; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .emblem i { position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; border-top-color: #ff2b3d; border-bottom-color: #ff2b3d55; animation: spin 9s linear infinite; }
+        .emblem i:nth-child(2) { inset: 24px; border-left-color: #ffd24a; animation-direction: reverse; animation-duration: 6s; }
+        .emblem i:nth-child(3) { inset: 48px; border: none; background: radial-gradient(#e6394666, transparent 70%); animation: sway 2s ease-in-out infinite alternate; }
+        .emblem b { position: relative; font: 700 58px Oswald, sans-serif; letter-spacing: 4px; }
+        .emblem b span, .foot-brand span { color: #ff2b3d; }
+        .emblem small { position: relative; letter-spacing: 8px; color: #aaa; }
+        .statbar { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; max-width: 1120px; margin: 0 auto 30px; background: #ff2b3d33; border: 1px solid #ff2b3d33; }
+        .statbar div { background: #0d0809ee; padding: 20px 10px; text-align: center; min-width: 0; overflow-wrap: anywhere; }
+        .statbar strong { display: block; font: 700 clamp(20px, 3.5vw, 34px) Oswald, sans-serif; }
+        .statbar span { color: #999; font-size: 10px; letter-spacing: 2px; }
+        .ticker { overflow: hidden; background: linear-gradient(90deg, #8c0f1c, #e63946, #8c0f1c); white-space: nowrap; padding: 10px 0; }
+        .ticker div { display: inline-block; animation: ticker 35s linear infinite; }
+        .ticker span { margin: 0 22px; font-weight: 800; font-size: 13px; }
+        @keyframes ticker { to { transform: translateX(-50%); } }
+        .quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+        .quick button { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 10px; text-align: left; padding: 26px; color: white; cursor: pointer; border: 1px solid #3a2024; border-radius: 4px 22px 4px 22px; background: linear-gradient(140deg, #1d1012, #0b0a0a); transition: translate 0.25s, border-color 0.25s, box-shadow 0.25s; }
+        .quick button:hover { translate: 0 -6px; border-color: #ff2b3d; box-shadow: 0 14px 34px #e6394640; }
+        .quick span { font-size: 30px; }
+        .quick b { font: 700 22px Oswald, sans-serif; letter-spacing: 1px; }
+        .quick small { color: #999; }
+        .quick em { position: absolute; right: 10px; top: -8px; font: 700 70px Oswald, sans-serif; color: #ff2b3d18; }
+        .page-heading { position: relative; overflow: hidden; margin-bottom: 30px; padding: 34px 28px; border: 1px solid #3a2024; border-left: 5px solid #ff2b3d; border-radius: 4px 20px 4px 20px; background: linear-gradient(115deg, #2b0d12, #0d0a0a 60%); }
+        .page-heading .page-title { position: relative; margin: 8px 0; overflow-wrap: anywhere; }
+        .page-heading p { position: relative; }
+        .ghost { position: absolute; right: -8px; bottom: -18px; font: 700 clamp(60px, 12vw, 130px) Oswald, sans-serif; color: transparent; -webkit-text-stroke: 1px #ff2b3d2e; white-space: nowrap; pointer-events: none; }
+        .desktop-table table { border-spacing: 0 8px; border-collapse: separate !important; }
+        .desktop-table th { font-size: 11px; letter-spacing: 3px; }
+        .ranking-row td { background: linear-gradient(#181011, #100d0d); border-block: 1px solid #2d1b1e; }
+        .ranking-row td:first-child { border-left: 3px solid #e63946; border-radius: 8px 0 0 8px; font: 700 20px Oswald, sans-serif; }
+        .ranking-row td:last-child { border-radius: 0 8px 8px 0; font: 700 20px Oswald, sans-serif; }
+        .ranking-row:hover td { background: #231315; }
+        section[data-page] { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 18px; align-items: start; }
+        section[data-page] > .page-heading, section[data-page] > p { grid-column: 1 / -1; }
+        section[data-page] > article { margin: 0; border-radius: 4px 20px 4px 20px; border-top: 3px solid #e63946; }
+        .tournament-card > p:first-child { display: inline-block; margin: 0; padding: 6px 12px; border: 1px solid currentColor; border-radius: 99px; font-size: 11px; font-weight: 800; letter-spacing: 2px; }
+        .tournament-card h2 { font-size: 30px; }
+        .news-card h3 { font-size: 22px; }
+        .admin-input:focus, .mpmr input:focus { outline: none; border-color: #ff2b3d !important; box-shadow: 0 0 0 3px #e6394633; }
+        .foot { text-align: center; padding: 50px 6% 30px; border-top: 1px solid #e6394666; background: radial-gradient(ellipse at 50% 0, #2b0d12, #080808 70%); }
+        .foot-brand { font-size: 36px; letter-spacing: 6px; }
+        .foot p { color: #999; font-size: 11px; letter-spacing: 3px; }
+        .foot div { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin: 24px 0; }
+        .foot button, .foot a { background: none; border: none; color: #ccc; font-size: 12px; font-weight: 800; text-decoration: none; cursor: pointer; }
+        .foot small { color: #666; }
+        @media (max-width: 800px) { .hero-grid { grid-template-columns: 1fr; padding-top: 50px; } .statbar { grid-template-columns: repeat(2, 1fr); } }
+        @media (prefers-reduced-motion: reduce) { .emblem i, .ticker div { animation: none !important; } }
+        .count { text-align: center; padding: 34px 14px; border: 1px solid #e6394666; border-radius: 22px; background: radial-gradient(ellipse at 50% 0, #4a0d16, #0b0809 70%); }
+        .count div { display: flex; justify-content: center; gap: 10px; }
+        .count span { flex: 1; max-width: 110px; padding: 14px 4px; border: 1px solid #ff2b3d44; border-radius: 12px; font-size: 10px; letter-spacing: 2px; color: #aaa; }
+        .count b { display: block; font: 700 clamp(28px, 7vw, 52px) Oswald, sans-serif; color: white; }
+        .arena { padding: 24px 16px; border: 1px solid #3a2024; border-radius: 22px; background: linear-gradient(110deg, #32090f, #0c0a0a 45% 55%, #0a1c32); }
+        .fighters { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 20px; }
+        .fighters strong { font: 700 clamp(30px, 8vw, 70px) Oswald, sans-serif; color: #ffd24a; text-shadow: 0 0 20px #ff8c00; animation: float 1.6s ease-in-out infinite alternate; }
+        .fighter { flex: 1; min-width: 0; max-width: 220px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .vs-row { display: grid; grid-template-columns: 60px 1fr 60px; align-items: center; text-align: center; gap: 10px; margin-top: 14px; }
+        .vs-row b { font: 700 22px Oswald, sans-serif; color: #888; }
+        .vs-row b.win { color: #ffd24a; }
+        .vs-row small { letter-spacing: 3px; color: #999; font-size: 10px; }
+        .vs-row i { display: block; height: 8px; margin-top: 5px; border-radius: 9px; overflow: hidden; background: #2476d8; }
+        .vs-row u { display: block; height: 100%; background: #e63946; transition: width 0.6s; }
+        .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-top: 20px; }
+        .steps div { padding: 24px; border-top: 3px solid #e63946; border-radius: 0 0 16px 16px; background: #120d0e; }
+        .steps em { font: 700 48px Oswald, sans-serif; color: #e63946; }
+        .steps b { display: block; font-size: 20px; }
+        .steps p { color: #999; }
+        @media (prefers-reduced-motion: reduce) { .fighters strong { animation: none; } }
       `}</style>
 
       <nav className="navbar">
         <button onClick={() => navigate("home")} className="brand"><span>M</span>PMR</button>
+        <div className="navlinks">
+          {[["rank", t("RANK", "RANK")], ["news", t("МЭДЭЭ", "NEWS")], ["tournament", t("ТЭМЦЭЭН", "TOURNAMENT")], ["about", t("БИДНИЙ ТУХАЙ", "ABOUT")], ["contact", t("ХОЛБОО БАРИХ", "CONTACT")], ["register", t("БҮРТГҮҮЛЭХ", "REGISTER")], ["mods", "ADMINS & MODS"]].map(([key, label]) => (
+            <button key={key} className={page === key ? "on" : ""} onClick={() => navigate(key)}>{label}</button>
+          ))}
+        </div>
         <div className="nav-right">
           <span className="sync-pill">{syncStatus}</span>
           <button onClick={toggleLang} className="menu-toggle" style={{ fontSize: 13, fontWeight: 900 }} aria-label="Language">{lang === "mn" ? "EN" : "MN"}</button>
@@ -1078,17 +1233,43 @@ export default function Home() {
       {page === "home" && (
         <>
           <section className="hero">
-            <div className="container" style={{ paddingTop: 80, paddingBottom: 80 }}>
+            <div className="container hero-grid">
+              <div>
               <p className="section-label">MONGOLIAN PUBG MOBILE</p>
               <h1 style={{ fontSize: "clamp(30px,6vw,66px)", lineHeight: 1.08, letterSpacing: -2 }}>
                 {t("NEXT STAGE, ONE NATION", "NEXT STAGE, ONE NATION")}<br /><span style={{ color: red }}>NEXT STEP, ONE RANKING</span>
               </h1>
               <p className="page-description">{t("Монголын PUBG Mobile тоглогчдын ур чадвар, амжилт, чансааг нэг дор.", "Skills, achievements and rankings of Mongolian PUBG Mobile players in one place.")}</p>
               <button className="red-button" style={{ marginTop: 20 }} onClick={() => navigate("rank")}>{t("RANK ҮЗЭХ →", "EXPLORE RANKINGS →")}</button>
+              <button className="ghost-button" onClick={() => navigate("register")}>{t("БҮРТГҮҮЛЭХ", "JOIN NOW")}</button>
+              </div>
+              <div className="emblem" aria-hidden="true"><i /><i /><i /><b><span>M</span>PMR</b><small>MONGOLIA</small></div>
+            </div>
+            <div className="statbar">
+              {[[players.length, t("ТОГЛОГЧ", "PLAYERS")], [players.reduce((n, p) => n + Number(p.wins) + Number(p.losses), 0), t("ТОГЛОЛТ", "MATCHES")], [tours.length, t("ТЭМЦЭЭН", "TOURNAMENTS")], [rankedPlayers[0]?.name || "—", "#1 " + t("ТОГЛОГЧ", "PLAYER")]].map(([value, label]) => (
+                <div key={label}><strong>{value}</strong><span>{label}</span></div>
+              ))}
+            </div>
+            <div className="ticker" aria-hidden="true">
+              <div>
+                {[0, 1].map((copy) => rankedPlayers.slice(0, 10).map((p) => (
+                  <span key={copy + p.name}><b>#{p.rank}</b> {p.name} · {p.points}</span>
+                )))}
+              </div>
+            </div>
+          </section>
+          <Countdown label={t("ДАРААГИЙН ТЭМЦЭЭН", "NEXT TOURNAMENT")} tour={tours.filter((x) => x.status !== "FINISHED" && new Date(x.date + "T23:59:59") > new Date()).sort((a, b) => a.date.localeCompare(b.date))[0]} />
+          <section className="container">
+            <div className="quick">
+              {[["rank", "🏅", t("ЧАНСАА", "RANKINGS"), t("Бүх тоглогчийн байр, оноо", "Every player's rank and points")], ["tournament", "🏆", t("ТЭМЦЭЭН", "TOURNAMENTS"), t("Удахгүй болох тэмцээнүүд", "Upcoming events")], ["register", "✍️", t("БҮРТГҮҮЛЭХ", "REGISTER"), t("Өөрийн профайлаа нээлгэ", "Get your own profile")], ["mods", "🛡", "ADMINS & MODS", t("MPMR-ийн баг", "The MPMR team")]].map(([key, icon, title, text], i) => (
+                <button key={key} onClick={() => navigate(key)}>
+                  <em>0{i + 1}</em><span>{icon}</span><b>{title}</b><small>{text}</small>
+                </button>
+              ))}
             </div>
           </section>
           <section className="container">
-            <p className="section-label">{t("TOP 3", "TOP 3")}</p>
+            <p className="section-label">{t("ШИЛДЭГ ГУРАВ", "TOP THREE")}</p>
             <h2 className="fame">HALL OF FAME</h2>
             <div className="podium">
               {rankedPlayers.filter((p) => !p.banned).slice(0, 3).map((p, i) => (
@@ -1105,6 +1286,15 @@ export default function Home() {
                     <small>{t("ОНОО", "PTS")} · {winRate(p)}% WR</small>
                   </span>
                 </button>
+              ))}
+            </div>
+          </section>
+          <VsArena list={rankedPlayers.filter((p) => !p.banned)} title={t("ХЭН ИЛҮҮ ХҮЧТЭЙ ВЭ?", "WHO IS STRONGER?")} />
+          <section className="container">
+            <p className="section-label">{t("ХЭРХЭН НЭГДЭХ ВЭ", "HOW TO JOIN")}</p>
+            <div className="steps">
+              {[[t("Бүртгүүл", "Register"), t("Мэдээлэл, зургаа илгээ", "Send your details and photo")], [t("Тогло", "Play"), t("Тэмцээн, match-д оролц", "Join matches and events")], [t("Ахи", "Climb"), t("Оноо цуглуулж TOP руу гар", "Earn points and reach the top")]].map(([a, b], i) => (
+                <div key={a}><em>{i + 1}</em><b>{a}</b><p>{b}</p></div>
               ))}
             </div>
           </section>
@@ -1192,8 +1382,13 @@ export default function Home() {
 
       {page === "adminLogin" && (
         <section className="container" style={{ maxWidth: 600 }}>
-          <PageTitle label="MPMR MANAGEMENT" title="ADMIN LOGIN" text="Administrator access only." />
-          <input style={inputStyle} type="password" placeholder="ADMIN PASSWORD" value={pin} onChange={(e) => setPin(e.target.value)} />
+          <PageTitle label="MPMR MANAGEMENT" title="LOGIN" text="Admin / Moderator" />
+          <div className="tabs" style={{ margin: "0 0 14px" }}>
+            {[["admin", "👑 ADMIN"], ["mod", "🛡 MODERATOR"]].map(([key, label]) => (
+              <button key={key} className={loginAs === key ? "red-button" : "secondary-button"} onClick={() => { setLoginAs(key); setPin(""); setMessage(""); }}>{label}</button>
+            ))}
+          </div>
+          <input style={inputStyle} type="password" placeholder="PASSWORD" value={pin} onChange={(e) => setPin(e.target.value)} />
           {message && <p style={{ color: red, marginTop: 15 }}>{message}</p>}
           <button className="red-button" style={{ width: "100%", marginTop: 15 }} onClick={loginAdmin}>LOGIN →</button>
         </section>
@@ -1201,11 +1396,11 @@ export default function Home() {
 
       {page === "admin" && admin && (
         <section className="container admin-area" data-active={adminTab}>
-          <PageTitle label="MPMR MANAGEMENT" title="ADMIN PANEL" text="Manage players, profiles, rankings and match statistics." />
+          <PageTitle label="MPMR MANAGEMENT" title={boss ? "ADMIN PANEL" : "MODERATOR PANEL"} text="Manage players, profiles, rankings and match statistics." />
           <button onClick={() => { setAdmin(false); navigate("home"); }} style={buttonStyle}>LOG OUT</button>
           {message && <p style={{ color: "#65d68a", marginTop: 20 }}>{message}</p>}
           <div className="tabs">
-            {[["players", "👤 ТОГЛОГЧ"], ["match", "⚔️ MATCH"], ["news", "📰 МЭДЭЭ"], ["tour", "🏆 ТЭМЦЭЭН"], ["mod", "🛡 ADMIN / MOD"], ["apply", "📥 ХҮСЭЛТ (" + requests.length + ")"]].map(([key, label]) => (
+            {[["players", "👤 ТОГЛОГЧ"], ["match", "⚔️ MATCH"], ["news", "📰 МЭДЭЭ"], ["tour", "🏆 ТЭМЦЭЭН"], ["mod", "🛡 ADMIN / MOD"], ["apply", "📥 ХҮСЭЛТ (" + requests.length + ")"]].filter(([key]) => boss || key !== "mod").map(([key, label]) => (
               <button key={key} className={adminTab === key ? "red-button" : "secondary-button"} onClick={() => setAdminTab(key)}>{label}</button>
             ))}
           </div>
@@ -1217,7 +1412,7 @@ export default function Home() {
               {[["PLAYER NAME", "name", "text"], ["TEAM", "team", "text"], ["COUNTRY", "country", "text"], ["PUBG GAME ID", "gameId", "text"], ["RANKING POINTS", "points", "number"], ["WINS", "wins", "number"], ["LOSSES", "losses", "number"], ["TOURNAMENTS", "tournaments", "number"], ["TIKTOK USERNAME", "tiktok", "text"]].map(([label, key, type]) => (
                 <div key={key}>
                   <label className="admin-label">{label}</label>
-                  <input className="admin-input" type={type} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
+                  <input className="admin-input" type={type} disabled={!boss && key === "name" && Boolean(editing)} value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} />
                 </div>
               ))}
               <div className="full">
@@ -1315,8 +1510,8 @@ export default function Home() {
                 </div>
                 <div className="admin-player-actions">
                   <button className="secondary-button" onClick={() => editPlayer(p)}>EDIT</button>
-                  <button className="secondary-button" style={{ color: red }} onClick={() => deletePlayer(p.name)}>DELETE</button>
-                  <button className="secondary-button" style={{ color: p.banned ? "#65d68a" : "#ff9d1f" }} onClick={() => toggleBan(p)}>{p.banned ? "UNBAN" : "BAN"}</button>
+                  {boss && <button className="secondary-button" style={{ color: red }} onClick={() => deletePlayer(p.name)}>DELETE</button>}
+                  {boss && <button className="secondary-button" style={{ color: p.banned ? "#65d68a" : "#ff9d1f" }} onClick={() => toggleBan(p)}>{p.banned ? "UNBAN" : "BAN"}</button>}
                   <button className="secondary-button" onClick={() => openPlayer(p)}>PROFILE</button>
                 </div>
               </div>
@@ -1343,7 +1538,12 @@ export default function Home() {
               </div>
             ))}
           </div>
-<div className="admin-box" data-tab="mod">
+{boss && <div className="admin-box" data-tab="mod">
+            <h2>МОДЕРАТОРЫН НУУЦ ҮГ СОЛИХ</h2>
+            <input className="admin-input" type="password" autoComplete="new-password" placeholder="ШИНЭ НУУЦ ҮГ" value={modPass} onChange={(e) => setModPass(e.target.value)} />
+            <button className="red-button" style={{ marginTop: 12 }} onClick={changeModPassword}>НУУЦ ҮГ СОЛИХ</button>
+          </div>}
+          {boss && <div className="admin-box" data-tab="mod">
             <h2>{modId ? "ЗАСАХ" : "АДМИН / МОДЕРАТОР НЭМЭХ"}</h2>
             <div className="admin-form">
               <input className="admin-input" placeholder="НЭР" value={modForm.name} onChange={(e) => setModForm({ ...modForm, name: e.target.value })} />
@@ -1364,7 +1564,7 @@ export default function Home() {
                 </div>
               </div>
             ))}
-          </div>
+          </div>}
           <div className="admin-box" data-tab="apply">
             <h2>ШИНЭ ТОГЛОГЧИЙН ХҮСЭЛТ</h2>
             {requests.length === 0 && <p style={{ color: muted }}>Хүсэлт алга.</p>}
@@ -1383,19 +1583,19 @@ export default function Home() {
               </div>
             ))}
           </div>
-          <button data-tab="players" className="secondary-button" style={{ color: red, marginTop: 30 }} onClick={resetData}>RESET DEMO DATA</button>
+          {boss && <button data-tab="players" className="secondary-button" style={{ color: red, marginTop: 30 }} onClick={resetData}>RESET DEMO DATA</button>}
         </section>
       )}
 
       {page === "news" && (
-        <section className="container">
+        <section className="container" data-page="news">
           <PageTitle label={t("MPMR МЭДЭЭ", "MPMR NEWS")} title={t("МЭДЭЭ МЭДЭЭЛЭЛ", "NEWS & UPDATES")} text={t("PUBG Mobile-ийн мэдээ болон MPMR системийн шинэчлэлт.", "PUBG Mobile news and MPMR updates.")} />
           {newsList(news)}
         </section>
       )}
 
       {page === "tournament" && (
-        <section className="container">
+        <section className="container" data-page="tournament">
           <PageTitle label={t("ӨРСӨЛДӨӨН", "COMPETITIVE SCENE")} title={t("ТЭМЦЭЭНҮҮД", "TOURNAMENTS")} text={t("Монголын PUBG Mobile тэмцээнүүд.", "Mongolian PUBG Mobile tournaments.")} />
           {tours.length === 0 && <p style={{ color: muted }}>{t("Одоогоор тэмцээн алга.", "No tournaments yet.")}</p>}
           {tours.map((item) => (
@@ -1554,8 +1754,16 @@ export default function Home() {
         </section>
       )}
 
-      <footer style={{ padding: 30, borderTop: border, textAlign: "center", color: "#555", fontSize: 11 }}>
-        © 2026 MPMR — MONGOLIAN PUBG MOBILE RANKING
+      <footer className="foot">
+        <b className="foot-brand"><span>M</span>PMR</b>
+        <p>NEXT STAGE, ONE NATION · NEXT STEP, ONE RANKING</p>
+        <div>
+          {[["rank", t("ЧАНСАА", "RANK")], ["news", t("МЭДЭЭ", "NEWS")], ["tournament", t("ТЭМЦЭЭН", "TOURNAMENT")], ["contact", t("ХОЛБОО БАРИХ", "CONTACT")]].map(([key, label]) => (
+            <button key={key} onClick={() => navigate(key)}>{label}</button>
+          ))}
+          {CONTACTS.filter((c) => c.url).map((c) => <a key={c.label} href={c.url} target="_blank" rel="noopener noreferrer">{c.label} ↗</a>)}
+        </div>
+        <small>© 2026 MPMR — MONGOLIAN PUBG MOBILE RANKING</small>
       </footer>
     </main>
   );
