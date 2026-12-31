@@ -1289,7 +1289,7 @@ export default function Home() {
               ))}
             </div>
           </section>
-          <VsArena list={rankedPlayers.filter((p) => !p.banned)} title={t("ХЭН ИЛҮҮ ХҮЧТЭЙ ВЭ?", "WHO IS STRONGER?")} />
+          <VsArena list={rankedPlayers.filter((p) => !p.banned)} title={t("PREDICTION", "PREDICTION?")} />
           <section className="container">
             <p className="section-label">{t("ХЭРХЭН НЭГДЭХ ВЭ", "HOW TO JOIN")}</p>
             <div className="steps">
