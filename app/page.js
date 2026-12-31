@@ -837,7 +837,7 @@ export default function Home() {
             <table style={{ width: "100%", minWidth: 470, borderCollapse: "collapse" }}>
               <thead>
                 <tr style={{ color: muted, textAlign: "left" }}>
-                  <th style={{ padding: 18 }}>{t("ЧАНСАА", "RANK")}</th><th>{t("ТОГЛОГЧ", "PLAYER")}</th><th>{t("LEVEL", "LEVEL")}</th><th>{t("БАГ", "TEAM")}</th><th>{t("ОНОО", "POINTS")}</th>
+                  <th style={{ padding: 18 }}>{t("RANK", "RANK")}</th><th>{t("ТОГЛОГЧ", "PLAYER")}</th><th>{t("LEVEL", "LEVEL")}</th><th>{t("БАГ", "TEAM")}</th><th>{t("ОНОО", "POINTS")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -1239,16 +1239,11 @@ export default function Home() {
               <h1 style={{ fontSize: "clamp(30px,6vw,66px)", lineHeight: 1.08, letterSpacing: -2 }}>
                 {t("NEXT STAGE, ONE NATION", "NEXT STAGE, ONE NATION")}<br /><span style={{ color: red }}>NEXT STEP, ONE RANKING</span>
               </h1>
-              <p className="page-description">{t("Монголын PUBG Mobile тоглогчдын ур чадвар, амжилт, чансааг нэг дор.", "Skills, achievements and rankings of Mongolian PUBG Mobile players in one place.")}</p>
+              <p className="page-description">{t("Монголын PUBG Mobile тоглогчдын ур чадвар, амжилт, rank-ийг нэг дор.", "Skills, achievements and rankings of Mongolian PUBG Mobile players in one place.")}</p>
               <button className="red-button" style={{ marginTop: 20 }} onClick={() => navigate("rank")}>{t("RANK ҮЗЭХ →", "EXPLORE RANKINGS →")}</button>
               <button className="ghost-button" onClick={() => navigate("register")}>{t("БҮРТГҮҮЛЭХ", "JOIN NOW")}</button>
               </div>
               <div className="emblem" aria-hidden="true"><i /><i /><i /><b><span>M</span>PMR</b><small>MONGOLIA</small></div>
-            </div>
-            <div className="statbar">
-              {[[players.length, t("ТОГЛОГЧ", "PLAYERS")], [players.reduce((n, p) => n + Number(p.wins) + Number(p.losses), 0), t("ТОГЛОЛТ", "MATCHES")], [tours.length, t("ТЭМЦЭЭН", "TOURNAMENTS")], [rankedPlayers[0]?.name || "—", "#1 " + t("ТОГЛОГЧ", "PLAYER")]].map(([value, label]) => (
-                <div key={label}><strong>{value}</strong><span>{label}</span></div>
-              ))}
             </div>
             <div className="ticker" aria-hidden="true">
               <div>
@@ -1261,7 +1256,7 @@ export default function Home() {
           <Countdown label={t("ДАРААГИЙН ТЭМЦЭЭН", "NEXT TOURNAMENT")} tour={tours.filter((x) => x.status !== "FINISHED" && new Date(x.date + "T23:59:59") > new Date()).sort((a, b) => a.date.localeCompare(b.date))[0]} />
           <section className="container">
             <div className="quick">
-              {[["rank", "🏅", t("ЧАНСАА", "RANKINGS"), t("Бүх тоглогчийн байр, оноо", "Every player's rank and points")], ["tournament", "🏆", t("ТЭМЦЭЭН", "TOURNAMENTS"), t("Удахгүй болох тэмцээнүүд", "Upcoming events")], ["register", "✍️", t("БҮРТГҮҮЛЭХ", "REGISTER"), t("Өөрийн профайлаа нээлгэ", "Get your own profile")], ["mods", "🛡", "ADMINS & MODS", t("MPMR-ийн баг", "The MPMR team")]].map(([key, icon, title, text], i) => (
+              {[["rank", "🏅", t("RANK", "RANKINGS"), t("Бүх тоглогчийн байр, оноо", "Every player's rank and points")], ["tournament", "🏆", t("ТЭМЦЭЭН", "TOURNAMENTS"), t("Удахгүй болох тэмцээнүүд", "Upcoming events")], ["register", "✍️", t("БҮРТГҮҮЛЭХ", "REGISTER"), t("Өөрийн профайлаа нээлгэ", "Get your own profile")], ["mods", "🛡", "ADMINS & MODS", t("MPMR-ийн баг", "The MPMR team")]].map(([key, icon, title, text], i) => (
                 <button key={key} onClick={() => navigate(key)}>
                   <em>0{i + 1}</em><span>{icon}</span><b>{title}</b><small>{text}</small>
                 </button>
@@ -1289,15 +1284,7 @@ export default function Home() {
               ))}
             </div>
           </section>
-          <VsArena list={rankedPlayers.filter((p) => !p.banned)} title={t("PREDICTION", "PREDICTION?")} />
-          <section className="container">
-            <p className="section-label">{t("ХЭРХЭН НЭГДЭХ ВЭ", "HOW TO JOIN")}</p>
-            <div className="steps">
-              {[[t("Бүртгүүл", "Register"), t("Мэдээлэл, зургаа илгээ", "Send your details and photo")], [t("Тогло", "Play"), t("Тэмцээн, match-д оролц", "Join matches and events")], [t("Ахи", "Climb"), t("Оноо цуглуулж TOP руу гар", "Earn points and reach the top")]].map(([a, b], i) => (
-                <div key={a}><em>{i + 1}</em><b>{a}</b><p>{b}</p></div>
-              ))}
-            </div>
-          </section>
+          <VsArena list={rankedPlayers.filter((p) => !p.banned)} title={t("ХЭН ИЛҮҮ ХҮЧТЭЙ ВЭ?", "WHO IS STRONGER?")} />
           <section className="container">
             <p className="section-label">{t("LEADERBOARD", "LEADERBOARD")}</p>
             <h2 style={{ fontSize: 32 }}>{t("TOP 10", "TOP 10 PLAYERS")}</h2>
@@ -1315,7 +1302,7 @@ export default function Home() {
 
       {page === "rank" && (
         <section className="container">
-          <PageTitle label={t("MPMR ЧАНСАА", "MPMR RANKING")} title={t("ТОГЛОГЧДЫН ЧАНСАА", "PLAYER RANKINGS")} text={t("Монголын PUBG Mobile тоглогчдын нэгдсэн чансаа.", "Unified ranking of Mongolian PUBG Mobile players.")} />
+          <PageTitle label={t("MPMR RANK", "MPMR RANKING")} title={t("ТОГЛОГЧДЫН RANK", "PLAYER RANKINGS")} text={t("Монголын PUBG Mobile тоглогчдын нэгдсэн rank.", "Unified ranking of Mongolian PUBG Mobile players.")} />
           <input style={inputStyle} placeholder={t("ТОГЛОГЧ ХАЙХ...", "SEARCH PLAYER...")} value={search} onChange={(e) => setSearch(e.target.value)} />
           <div style={{ marginTop: 25 }}>{RankingTable({ data: filteredPlayers })}</div>
           <p style={{ color: "#555", fontSize: 11, marginTop: 25 }}>{t("RANK ОНООГООР АВТОМАТААР БОДОГДОНО", "RANK AUTOMATICALLY CALCULATED BY POINTS")}</p>
@@ -1612,7 +1599,7 @@ export default function Home() {
 
       {page === "about" && (
         <section className="container">
-          <PageTitle label={t("ТӨСЛИЙН ТУХАЙ", "ABOUT THE PROJECT")} title={t("MPMR гэж юу вэ?", "What is MPMR?")} text={t("Монголын PUBG Mobile тоглогчдын ур чадвар, тэмцээний амжилт, оноо болон чансааг нэг дор харуулах ranking платформ.", "A ranking platform showing the skills, tournament results, points and ranks of Mongolian PUBG Mobile players.")} />
+          <PageTitle label={t("ТӨСЛИЙН ТУХАЙ", "ABOUT THE PROJECT")} title={t("MPMR гэж юу вэ?", "What is MPMR?")} text={t("Монголын PUBG Mobile тоглогчдын ур чадвар, тэмцээний амжилт, оноо болон rank-ийг нэг дор харуулах ranking платформ.", "A ranking platform showing the skills, tournament results, points and ranks of Mongolian PUBG Mobile players.")} />
           <div className="memorial">
             {[8, 22, 37, 55, 68, 80, 92].map((x, n) => <i key={x} className="spark" style={{ left: x + "%", animationDelay: n * 0.9 + "s" }} />)}
             <p className="memorial-label">{t("REST IN PEACE", "REST IN PEACE")}</p>
@@ -1652,9 +1639,9 @@ export default function Home() {
           <div className="news-card">
             <p className="section-label">{t("TOP 3 ХҮРЭЭ", "TOP 3 FRAMES")}</p>
             {[
-              [1, "TOP 1 — MONGOLIAN #1", "Rank дээрх чансааны 1-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
-              [2, "TOP 2 — MONGOLIAN #2", "Rank дээрх чансааны 2-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
-              [3, "TOP 3 — MONGOLIAN #3", "Rank дээрх чансааны 3-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
+              [1, "TOP 1 — MONGOLIAN #1", "Rank дээрх rank-ийн 1-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
+              [2, "TOP 2 — MONGOLIAN #2", "Rank дээрх rank-ийн 2-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
+              [3, "TOP 3 — MONGOLIAN #3", "Rank дээрх rank-ийн 3-р байр энэхүү ICON, Цор ганц байх цолыг олгоно."],
             ].map(([rank, title, text]) => (
               <div key={rank} style={{ display: "flex", alignItems: "center", gap: 20, marginTop: 24 }}>
                 <LevelBadge points={GOLD_POINTS} rank={rank} size={44} />
@@ -1758,7 +1745,7 @@ export default function Home() {
         <b className="foot-brand"><span>M</span>PMR</b>
         <p>NEXT STAGE, ONE NATION · NEXT STEP, ONE RANKING</p>
         <div>
-          {[["rank", t("ЧАНСАА", "RANK")], ["news", t("МЭДЭЭ", "NEWS")], ["tournament", t("ТЭМЦЭЭН", "TOURNAMENT")], ["contact", t("ХОЛБОО БАРИХ", "CONTACT")]].map(([key, label]) => (
+          {[["rank", t("RANK", "RANK")], ["news", t("МЭДЭЭ", "NEWS")], ["tournament", t("ТЭМЦЭЭН", "TOURNAMENT")], ["contact", t("ХОЛБОО БАРИХ", "CONTACT")]].map(([key, label]) => (
             <button key={key} onClick={() => navigate(key)}>{label}</button>
           ))}
           {CONTACTS.filter((c) => c.url).map((c) => <a key={c.label} href={c.url} target="_blank" rel="noopener noreferrer">{c.label} ↗</a>)}
