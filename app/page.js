@@ -812,9 +812,9 @@ export default function Home() {
 
   function PlayerCard({ player }) {
     return (
-      <article className="player-card" key={player.name}>
+      <article className="player-card" key={player.name} onClick={() => openPlayer(player)}>
         <div className="player-rank">#{player.rank}<div><Trend player={player} /></div></div>
-        <button className="badge-btn" aria-label={player.name + " profile"} onClick={() => openPlayer(player)}><LevelBadge points={player.points} rank={player.rank} banned={player.banned} size={26} /></button>
+        <button className="badge-btn" aria-label={player.name + " profile"}><LevelBadge points={player.points} rank={player.rank} banned={player.banned} size={26} /></button>
         <div className="player-info">
           <span className={"player-name " + nameClass(player)}>{player.name}</span>
           <p className="player-team">{player.team}</p>
@@ -842,12 +842,12 @@ export default function Home() {
               </thead>
               <tbody>
                 {data.map((player) => (
-                  <tr key={player.name} className="ranking-row">
+                  <tr key={player.name} className="ranking-row" onClick={() => openPlayer(player)}>
                     <td style={{ padding: 20, color: red, fontWeight: "bold" }}>#{player.rank}<Trend player={player} /></td>
                     <td style={{ padding: 12 }}>
                       <span className={"table-player-name " + nameClass(player)}>{player.name}</span>
                     </td>
-                    <td><button className="badge-btn" aria-label={player.name + " profile"} onClick={() => openPlayer(player)}><LevelBadge points={player.points} rank={player.rank} banned={player.banned} /></button></td>
+                    <td><button className="badge-btn" aria-label={player.name + " profile"}><LevelBadge points={player.points} rank={player.rank} banned={player.banned} /></button></td>
                     <td style={{ color: muted }}>{player.team}</td>
                     <td style={{ fontWeight: "bold" }}>{Number(player.points).toLocaleString()}</td>
                   </tr>
@@ -1220,6 +1220,48 @@ export default function Home() {
           .mods-page.container { padding-top: 12px; padding-bottom: 12px; }
         }
         @media (prefers-reduced-motion: reduce) { .drawer, .shade { animation: none; } }
+        .mpmr { overflow-x: clip; }
+        .ranking-row, .player-card { cursor: pointer; }
+        .request-info { flex: 1 1 240px; min-width: 0; line-height: 1.7; overflow-wrap: break-word; }
+        .admin-player-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+        @media (max-width: 700px) {
+          .container { padding: 30px 16px; }
+          .mpmr h2 { overflow-wrap: anywhere; }
+          .mpmr nav.navbar { padding: 10px 14px; }
+          .sync-pill { display: none; }
+          .hero-grid { padding: 36px 18px 28px; gap: 10px; }
+          .hero-grid h1 { letter-spacing: 0 !important; }
+          .hero-grid .red-button, .hero-grid .ghost-button { width: 100%; margin: 10px 0 0; }
+          .emblem { width: 190px; margin-top: 16px; }
+          .emblem b { font-size: 38px; }
+          .podium { gap: 5px; padding-top: 16px; }
+          .medal, .s1 .medal { font-size: 28px; }
+          .s1 .orb::after { inset: -14px; }
+          .block strong { font-size: 28px; }
+          .block small { font-size: 8px; text-align: center; }
+          .fighter select { width: 100%; padding: 9px 4px; }
+          .fighter .avatar.big { width: 74px; height: 74px; font-size: 30px; }
+          .arena { padding: 16px 10px; }
+          .vs-row { grid-template-columns: 46px 1fr 46px; gap: 6px; }
+          .vs-row b { font-size: 17px; }
+          .player-card { gap: 8px; }
+          .profile-hero { padding: 18px 14px; }
+          .profile-name { font-size: 34px; }
+          .stat-card { padding: 14px; }
+          .news-card, .tournament-card, .admin-box { padding: 16px; }
+          .page-heading { padding: 22px 16px; }
+          .page-title { font-size: 28px; }
+          .ghost { font-size: 52px; }
+          .admin-area .tabs:first-of-type { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+          .admin-form > * { min-width: 0; }
+          .admin-player { flex-direction: column; align-items: stretch; }
+          .admin-player > .avatar { align-self: center; }
+          .request-info { flex: none; width: 100%; }
+          .admin-player-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+          .memorial { padding: 28px 10px; }
+          .wing { width: 27vw; }
+          .wings h2 { font-size: 30px; letter-spacing: 2px; }
+        }
       `}</style>
 
       <nav className="navbar">
@@ -1283,15 +1325,6 @@ export default function Home() {
             </div>
           </section>
           <Countdown label={t("ДАРААГИЙН ТЭМЦЭЭН", "NEXT TOURNAMENT")} tour={tours.filter((x) => x.status !== "FINISHED" && new Date(x.date + "T23:59:59") > new Date()).sort((a, b) => a.date.localeCompare(b.date))[0]} />
-          <section className="container">
-            <div className="quick">
-              {[["rank", "🏅", t("RANK", "RANKINGS"), t("Бүх тоглогчийн байр, оноо", "Every player's rank and points")], ["tournament", "🏆", t("ТЭМЦЭЭН", "TOURNAMENTS"), t("Удахгүй болох тэмцээнүүд", "Upcoming events")], ["register", "✍️", t("БҮРТГҮҮЛЭХ", "REGISTER"), t("Өөрийн профайлаа нээлгэ", "Get your own profile")], ["mods", "🛡", "ADMINS & MODS", t("MPMR-ийн баг", "The MPMR team")]].map(([key, icon, title, text], i) => (
-                <button key={key} onClick={() => navigate(key)}>
-                  <em>0{i + 1}</em><span>{icon}</span><b>{title}</b><small>{text}</small>
-                </button>
-              ))}
-            </div>
-          </section>
           <section className="container">
             <p className="section-label">{t("ШИЛДЭГ ГУРАВ", "TOP THREE")}</p>
             <h2 className="fame">HALL OF FAME</h2>
@@ -1585,9 +1618,9 @@ export default function Home() {
             <h2>ШИНЭ ТОГЛОГЧИЙН ХҮСЭЛТ</h2>
             {requests.length === 0 && <p style={{ color: muted }}>Хүсэлт алга.</p>}
             {requests.map((r) => (
-              <div className="admin-player" key={r.id}>
+              <div className="admin-player request" key={r.id}>
                 {String(r.data.photo).startsWith("data:image/jpeg;base64,") && <img src={r.data.photo} alt="" className="avatar" />}
-                <div style={{ flex: 1, lineHeight: 1.7, overflowWrap: "anywhere" }}>
+                <div className="request-info">
                   <b>{r.data.name}</b> ({r.data.gender === "female" ? "ЭМ" : "ЭР"})<br />
                   TEAM: {r.data.team} · {r.data.country}<br />
                   ID: {r.data.gameId} · TIKTOK: {r.data.tiktok}<br />
